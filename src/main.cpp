@@ -403,7 +403,7 @@ class HelloTriangleApplication {
     #ifdef DEBUG
     std::cout << "Logical device created\n";
     #endif
-  }
+	}
 
   void createSurface() {
     #ifdef DEBUG
@@ -1022,7 +1022,7 @@ class HelloTriangleApplication {
     commandBuffer.begin( {} );
 
     transition_image_layout(
-      swapChainImages[frameIndex],
+      swapChainImages[imageIndex],
       vk::ImageLayout::eUndefined,
       vk::ImageLayout::eColorAttachmentOptimal,
       {},
