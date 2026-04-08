@@ -189,6 +189,8 @@ endfunction ()
 add_chapter (main
   SHADER shaders/main
   TEXTURES texture.jpg
+  TEXTURES viking_room.png
+  MODELS viking_room.obj
 )
 
 #add_chapter (38_ray_tracing
