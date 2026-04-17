@@ -17,7 +17,18 @@ find_package (glm REQUIRED)
 find_package (Vulkan 1.4.335 REQUIRED)      # Require Vulkan SDK version 1.4.335 or higher
 find_package (tinyobjloader REQUIRED)
 find_package (tinygltf REQUIRED)
-find_package (KTX REQUIRED)
+find_package (nlohmann_json REQUIRED)
+find_library(KTX_LIBRARY NAMES ktx REQUIRED)
+find_path(KTX_INCLUDE_DIR NAMES ktx.h REQUIRED)
+
+message(STATUS "KTX library found at: ${KTX_LIBRARY}")
+message(STATUS "KTX include dir: ${KTX_INCLUDE_DIR}")
+
+add_library(KTX::ktx SHARED IMPORTED GLOBAL)
+set_target_properties(KTX::ktx PROPERTIES
+  IMPORTED_LOCATION "${KTX_LIBRARY}"
+  INTERFACE_INCLUDE_DIRECTORIES "${KTX_INCLUDE_DIR}"
+)
 
 # set up Vulkan C++ module only if enabled
 if(ENABLE_CPP20_MODULE)
@@ -177,20 +188,38 @@ function (add_chapter CHAPTER_NAME)
     target_link_libraries (${CHAPTER_NAME} ${CHAPTER_LIBS})
   endif ()
   if (DEFINED CHAPTER_MODELS)
-    list(TRANSFORM CHAPTER_MODELS PREPEND "${CMAKE_SOURCE_DIR}/models/")
-    file (COPY ${CHAPTER_MODELS} DESTINATION ${CMAKE_BINARY_DIR}/${CHAPTER_NAME}/models)
+    set(RESOLVED_MODELS "")
+    foreach(MODEL_PATTERN ${CHAPTER_MODELS})
+      file(GLOB MATCHED_MODELS CONFIGURE_DEPENDS
+        "${CMAKE_SOURCE_DIR}/models/${MODEL_PATTERN}"
+      )
+      list(APPEND RESOLVED_MODELS ${MATCHED_MODELS})
+    endforeach()
+
+    if (RESOLVED_MODELS)
+      file(COPY ${RESOLVED_MODELS} DESTINATION ${CMAKE_BINARY_DIR}/${CHAPTER_NAME}/models)
+  endif()
   endif ()
   if (DEFINED CHAPTER_TEXTURES)
-    list(TRANSFORM CHAPTER_TEXTURES PREPEND "${CMAKE_SOURCE_DIR}/textures/")
-    file (COPY ${CHAPTER_TEXTURES} DESTINATION ${CMAKE_BINARY_DIR}/${CHAPTER_NAME}/textures)
+    set(RESOLVED_TEXTURES "")
+    foreach(TEX_PATTERN ${CHAPTER_TEXTURES})
+      file(GLOB MATCHED_TEXTURES CONFIGURE_DEPENDS
+        "${CMAKE_SOURCE_DIR}/textures/${TEX_PATTERN}"
+      )
+      list(APPEND RESOLVED_TEXTURES ${MATCHED_TEXTURES})
+    endforeach()
+
+    if (RESOLVED_TEXTURES)
+      file(COPY ${RESOLVED_TEXTURES} DESTINATION ${CMAKE_BINARY_DIR}/${CHAPTER_NAME}/textures)
+    endif()
   endif ()
 endfunction ()
 
 add_chapter (main
   SHADER shaders/main
-  TEXTURES texture.jpg
-  TEXTURES viking_room.png
-  MODELS viking_room.obj
+  TEXTURES *
+  MODELS *
+  LIBS nlohmann_json::nlohmann_json KTX::ktx
 )
 
 #add_chapter (38_ray_tracing
