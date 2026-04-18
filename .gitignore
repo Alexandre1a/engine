@@ -1,6 +1,8 @@
 # Build directories
 build/
 build-*/
+bin/
+bin-*/
 cmake-build-*/
 
 # CMake generated files
