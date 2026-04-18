@@ -2,10 +2,6 @@
 // Normal header
 
 #include "types.h"
-#include <vulkan/vulkan_core.h>
-
-#define GLFW_INCLUDE_VULKAN
-#include <GLFW/glfw3.h>
 
 class Engine {
   public:
@@ -13,7 +9,7 @@ class Engine {
     int         _frameNumber    { 0 };
     VkExtent2D  _windowExtent   { 1700, 900 };
 
-    struct SDL_Window* _window  { nullptr };
+    GLFWwindow  *window         { nullptr };
 
     void init();
 
@@ -26,13 +22,14 @@ class Engine {
 
 #ifdef ENGINE_IMPL
 // Implementation
-// Change this to use GLFW later
 
 #include "initializers.h"
+#define CALLBACK_IMPL
+#include "callbacks.h"
 
 void Engine::init() {
   #ifndef NDEBUG
-  fmt::println("Initializing the engine...")
+  fmt::println("Initializing the engine...");
   #endif
 
   glfwInit();
@@ -41,23 +38,26 @@ void Engine::init() {
   glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 
   window = glfwCreateWindow(
-    static_cast<uint32_t>(windowExtent.width),
-    static_cast<uint32_t>(windowExtent.height),
+    static_cast<uint32_t>(_windowExtent.width),
+    static_cast<uint32_t>(_windowExtent.height),
     "Engine",
     nullptr,
     nullptr
   );
 
+  glfwSetKeyCallback(window, Callback::keyboardCallback);
+
   _isInitialized = true;
 
   #ifndef NDEBUG
-  fmt::println("Engine Initialized !")
+  fmt::println("Engine Initialized !");
   #endif
 }
 
 void Engine::cleanup() {
   if (_isInitialized) {
-    SDL_DestroyWindow(_window);
+    glfwDestroyWindow(window);
+    glfwTerminate();
   }
 }
 
@@ -66,21 +66,25 @@ void Engine::draw() {
 }
 
 void Engine::run() {
-  SDL_Event e;
-  bool bQuit = false;
+  bool stopRendering = false;
 
-  while (!bQuit) {
-    while ( SDL_PollEvent(&e) != 0 ) {
-      if ( e.type == SDL_QUIT ) {
-        bQuit = true;
-      }
+  while (!glfwWindowShouldClose(window)) {
+    glfwPollEvents();
 
-      if (!GLFW_VISIBLE) {
-        // Window is not visible (minimized or somehting else), throttle render
-      }
-
-      draw();
+    if (glfwGetWindowAttrib(window, GLFW_ICONIFIED)) {
+      stopRendering = true;
+    } else {
+      stopRendering = false;
     }
+
+    if (stopRendering) {
+      // Minimized, pause
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      continue;
+    }
+
+    draw();
+
   }
 }
 

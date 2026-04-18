@@ -5,9 +5,10 @@ project(VulkanEngine)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Find all package dependencies
-find_package( glm REQUIRED ) # just one package as an exemple
+find_package( glfw3 REQUIRED )
+find_package( glm REQUIRED )
 find_package( VulkanMemoryAllocator CONFIG REQUIRED )
-find_package( sdl2 REQUIRED )
+find_package( fmt REQUIRED )
 
 # fastgltf because it's not in nixpkgs
 include(FetchContent)
@@ -82,5 +83,5 @@ endfunction()
 addBinary (
   main
 
-  LIBS SDL2::SDL2
+  LIBS glfw fmt
 )
