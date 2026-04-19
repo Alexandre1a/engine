@@ -1,4 +1,5 @@
-#pragma once
+#ifndef CALLBACK_H
+#define CALLBACK_H
 // Header
 // Other includes
 #include "types.h"
@@ -8,10 +9,17 @@ class Callback {
     static void keyboardCallback(GLFWwindow* window, int key, int scancode, int action, int mods);
 };
 
+#endif
+
 #ifdef CALLBACK_IMPL
+#ifndef CALLBACK_IMPL_H
+#define CALLBACK_IMPL_H
+
 void Callback::keyboardCallback(GLFWwindow* window, int key, int scancode, int action, int mods) {
-  #ifndef NDEBUG
-  fmt::println("Key pressed: {}", scancode);
+  #ifdef DEBUG
+  fmt::println("Key pressed, key {}", key);
   #endif
 }
+
+#endif
 #endif

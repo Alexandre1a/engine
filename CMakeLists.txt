@@ -1,8 +1,19 @@
 cmake_minimum_required (VERSION 3.29)
+include(FetchContent)
+#LTO
+include(CheckIPOSupported)
+check_ipo_supported(RESULT LTO_SUPPORTED OUTPUT LTO_ERROR)
 
 project(VulkanEngine)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+  find_program(GCC_AR     NAMES gcc-ar     REQUIRED)
+  find_program(GCC_RANLIB NAMES gcc-ranlib REQUIRED)
+  set(CMAKE_AR     "${GCC_AR}")
+  set(CMAKE_RANLIB "${GCC_RANLIB}")
+endif()
 
 # Find all package dependencies
 find_package( glfw3 REQUIRED )
@@ -10,8 +21,8 @@ find_package( glm REQUIRED )
 find_package( VulkanMemoryAllocator CONFIG REQUIRED )
 find_package( fmt REQUIRED )
 
+
 # fastgltf because it's not in nixpkgs
-include(FetchContent)
 
 FetchContent_Declare(
     fastgltf
@@ -20,28 +31,35 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(fastgltf)
 
-# Enables LTO
-include(CheckIPOSupported)
-check_ipo_supported(RESULT LTO_SUPPORTED OUTPUT LTO_ERROR)
-
-if(LTO_SUPPORTED AND CMAKE_BUILD_TYPE STREQUAL "Release")
-  message(STATUS "LTO activated")
-  set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
-else()
-  message(WARNING "LTO not supported : ${LTO_ERROR}")
-endif()
+# vk-bootstrap because CMAKE can't find it on NixOS
+FetchContent_Declare(
+    vk-bootstrap
+    GIT_REPOSITORY https://github.com/charles-lunarg/vk-bootstrap.git
+    GIT_TAG v1.3.295
+)
+FetchContent_MakeAvailable(vk-bootstrap)
 
 # A function to automate executables aditions
-
 function ( addBinary BINARY_NAME )
   cmake_parse_arguments ( BINARY "" "SHADER" "LIBS;TEXTURES;MODELS" ${ARGN} )
   add_executable ( ${BINARY_NAME} src/${BINARY_NAME}.cpp )
   # Sets the output dir to have clear separation between binaries
   set_target_properties ( ${BINARY_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${BINARY_NAME} )
   set_target_properties ( ${BINARY_NAME} PROPERTIES CXX_STANDARD 20 ) # Uses C++20
+  # Sets per binary LTO
+  if(LTO_SUPPORTED AND CMAKE_BUILD_TYPE STREQUAL "Release")
+    set_target_properties(${BINARY_NAME} PROPERTIES INTERPROCEDURAL_OPTIMIZATION TRUE)
+    message("Enabled LTO")
+  endif()
+  set_target_properties(${BINARY_NAME} PROPERTIES CXX_SCAN_FOR_MODULES OFF)
 
   # Define VULKAN_HPP_HANDLE_ERROR_OUT_OF_DATE_AS_SUCCESS to treat VK_ERROR_OUT_OF_DATE_KHR as a success code
-  target_compile_definitions ( ${BINARY_NAME} PRIVATE "VULKAN_HPP_HANDLE_ERROR_OUT_OF_DATE_AS_SUCCESS" )
+  target_compile_definitions (
+  ${BINARY_NAME}
+  PRIVATE
+  "VULKAN_HPP_HANDLE_ERROR_OUT_OF_DATE_AS_SUCCESS"
+  $<$<CONFIG:Debug>:DEBUG> # So CMAKE expose a #define DEBUG for debug builds
+  )
 
 
 
@@ -83,5 +101,5 @@ endfunction()
 addBinary (
   main
 
-  LIBS glfw fmt
+  LIBS glfw fmt vk-bootstrap vulkan
 )

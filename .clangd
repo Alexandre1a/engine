@@ -1,0 +1,7 @@
+CompileFlags:
+  CompilationDatabase: bin/debug
+  Add:
+    - -DENGINE_IMPL
+    - -DIMAGES_IMPL
+    - -DINITIALIZERS_IMPL
+    - -DPIPELINES_IMPL

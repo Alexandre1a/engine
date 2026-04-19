@@ -7,5 +7,9 @@ int main(int argc, char* argv[]) {
 
   engine.init();
 
+  engine.run();
+
+  engine.cleanup();
+
   return 0;
 }

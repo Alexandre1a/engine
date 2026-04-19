@@ -1,4 +1,5 @@
-#pragma once
+#ifndef TYPES_H
+#define TYPES_H
 // Normal header
 #include <memory>
 #include <optional>
@@ -10,7 +11,9 @@
 #include <deque>
 #include <chrono>
 #include <thread>
-
+#include <fmt/base.h>
+#include <stdexcept>
+#include <cstdint>
 
 #include <vulkan/vulkan.h>
 #include <vulkan/vulkan_core.h>
@@ -20,15 +23,19 @@
 #define GLFW_INCLUDE_VULKAN
 #include <GLFW/glfw3.h>
 
-#include <fmt/core.h>
-
 #include <glm/mat4x4.hpp>
 #include <glm/vec4.hpp>
 
 // Custom headers
 //#include "callbacks.h"
 
+#endif
+
+
 #ifdef TYPES_IMPL
+#ifndef TYPES_IMPL_H
+#define TYPES_IMPL_H
 // Implementation
 
+#endif
 #endif
