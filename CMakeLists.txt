@@ -1,10 +1,15 @@
 cmake_minimum_required (VERSION 3.29)
+project(VulkanEngine)
+
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/CMake")
+
+include(BuildInfo)
 include(FetchContent)
 #LTO
 include(CheckIPOSupported)
 check_ipo_supported(RESULT LTO_SUPPORTED OUTPUT LTO_ERROR)
 
-project(VulkanEngine)
+
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -20,6 +25,7 @@ find_package( glfw3 REQUIRED )
 find_package( glm REQUIRED )
 find_package( VulkanMemoryAllocator CONFIG REQUIRED )
 find_package( fmt REQUIRED )
+find_package( Git QUIET )
 
 
 # fastgltf because it's not in nixpkgs
@@ -59,6 +65,8 @@ function ( addBinary BINARY_NAME )
   PRIVATE
   "VULKAN_HPP_HANDLE_ERROR_OUT_OF_DATE_AS_SUCCESS"
   $<$<CONFIG:Debug>:DEBUG> # So CMAKE expose a #define DEBUG for debug builds
+  # Exposes versions
+  BUILD_ID="${ENGINE_VERSION}"
   )
 
 

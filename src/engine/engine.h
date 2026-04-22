@@ -3,12 +3,15 @@
 // Normal header
 
 #include "types.h"
+#include <fmt/base.h>
+
 
 struct FrameData {
   VkCommandPool   _commandPool;
   VkCommandBuffer _mainCommandBuffer;
   VkSemaphore     _swapchainSemaphore, _renderSemaphore;
   VkFence         _renderFence;
+  DeletionQueue   _deletionQueue;
 };
 
 constexpr uint32_t FRAME_OVERLAP = 2;
@@ -43,6 +46,14 @@ class Engine {
     VkQueue                   _graphicsQueue;
     uint32_t                  _graphicsQueueFamily;
 
+    // Deletion queue
+    DeletionQueue             _mainDeletionQueue;
+    VmaAllocator              _allocator;
+
+    // Draw resources
+    AllocatedImage            _drawImage;
+    VkExtent2D                _drawExtent;
+
 
     void init();
 
@@ -70,14 +81,20 @@ class Engine {
 #ifndef ENGINE_IMPL_H
 #define ENGINE_IMPL_H
 //========== Implementation ==========
-
+// Implementation defines
 #define IMAGES_IMPL
-#include "images.h"
 #define INITIALIZERS_IMPL
-#include "initializers.h"
-#include "VkBootstrap.h"
 #define CALLBACK_IMPL
+#define VMA_IMPLEMENTATION
+
+// Custom includes
+#include "images.h"
+#include "initializers.h"
 #include "callbacks.h"
+
+#include "VkBootstrap.h"
+#include "vk_mem_alloc.h"
+
 
 #ifndef DEBUG
 constexpr bool bUseValidationLayers = false;
@@ -101,6 +118,7 @@ using namespace std;
 void Engine::init() {
   #ifdef DEBUG
   fmt::println("Initializing the engine...");
+  fmt::println("Current engine version {}", BUILD_ID);
   #endif
 
   glfwInit();
@@ -141,7 +159,13 @@ void Engine::cleanup() {
       vkDestroyFence(_device, _frames[i]._renderFence, nullptr);
       vkDestroySemaphore(_device, _frames[i]._renderSemaphore, nullptr);
       vkDestroySemaphore(_device, _frames[i]._swapchainSemaphore, nullptr);
+
+      // Uses the deletion queue to clear ressources
+      _frames[i]._deletionQueue.flush();
     }
+
+    // Flush the global deletion queue
+    _mainDeletionQueue.flush();
 
     destroySwapchain();
 
@@ -182,6 +206,9 @@ void Engine::cleanup() {
 void Engine::draw() {
  	// wait until the gpu has finished rendering the last frame. Timeout of 1s
  	VK_CHECK(vkWaitForFences(_device, 1, &getCurrentFrame()._renderFence, true, 1000000000));
+  // Flush frame data
+  getCurrentFrame()._deletionQueue.flush();
+  // Reset fences to redo sync
 	VK_CHECK(vkResetFences(_device, 1, &getCurrentFrame()._renderFence));
 
 	// Request image from the swapchain
@@ -334,6 +361,18 @@ void Engine::initVulkan() {
   _graphicsQueue        = { vkbDevice.get_queue(vkb::QueueType::graphics).value() };
   _graphicsQueueFamily  = { vkbDevice.get_queue_index(vkb::QueueType::graphics).value() };
 
+  VmaAllocatorCreateInfo  allocatorInfo = {};
+  allocatorInfo.physicalDevice          = _choosenGPU;
+  allocatorInfo.device                  = _device;
+  allocatorInfo.instance                = _instance;
+  allocatorInfo.flags                   = VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT;
+
+  vmaCreateAllocator(&allocatorInfo, &_allocator);
+
+  _mainDeletionQueue.pushFunction([&]() {
+    vmaDestroyAllocator(_allocator);
+  });
+
   #ifdef DEBUG
   fmt::println("Vulkan initialized !");
   #endif
@@ -345,6 +384,12 @@ void Engine::initSwapchain() {
   #endif
 
   createSwapchain(_windowExtent.width, _windowExtent.height);
+
+  VkExtent3D drawImageExtent = {
+    _windowExtent.width,
+    _windowExtent.height,
+    1
+  };
 
   #ifdef DEBUG
   fmt::println("Swapchain initialized !");

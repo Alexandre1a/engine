@@ -2,6 +2,7 @@
 #define INITIALIZERS_H
 // Normal header
 #include "types.h"
+#include <vulkan/vulkan_core.h>
 
 namespace vkinit {
   VkCommandPoolCreateInfo commandPoolCreateInfo(
@@ -29,6 +30,7 @@ namespace vkinit {
   VkImageSubresourceRange imageSubresourceRange(
     VkImageAspectFlags aspectMask
   );
+
   VkSemaphoreSubmitInfo semaphoreSubmitInfo(
     VkPipelineStageFlags2 stageMask,
     VkSemaphore semaphore
@@ -43,6 +45,19 @@ namespace vkinit {
     VkSemaphoreSubmitInfo*     signalSemaphoreInfo,
     VkSemaphoreSubmitInfo*     waitSemaphoreInfo
   );
+
+  VkImageCreateInfo imageCreateInfo(
+    VkFormat format,
+    VkImageUsageFlags usageFlags,
+    VkExtent3D extent
+  );
+
+  VkImageViewCreateInfo imageViewCreateInfo(
+    VkFormat format,
+    VkImage image,
+    VkImageAspectFlags aspectFlags
+  );
+
 }
 
 
@@ -53,6 +68,9 @@ namespace vkinit {
 #define INITIALIZERS_IMPL_H
 // Implementation
 namespace vkinit {
+  // Todo :
+  // Switch structs to designated initializers
+
   VkCommandPoolCreateInfo commandPoolCreateInfo(
     uint32_t queueFamilyIndex,
     VkCommandPoolCreateFlags flags
@@ -159,7 +177,7 @@ namespace vkinit {
     VkSemaphoreSubmitInfo*     waitSemaphoreInfo
   ) {
     VkSubmitInfo2 info = {};
-    info.sType  = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+    info.sType  = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
     info.pNext  = nullptr;
 
     info.waitSemaphoreInfoCount = waitSemaphoreInfo == nullptr ? 0 : 1;
@@ -170,6 +188,58 @@ namespace vkinit {
 
     info.commandBufferInfoCount = 1;
     info.pCommandBufferInfos = cmd;
+
+    return info;
+  }
+
+  VkImageCreateInfo imageCreateInfo(
+    VkFormat format,
+    VkImageUsageFlags usageFlags,
+    VkExtent3D extent
+  ) {
+    VkImageCreateInfo info = {};
+    info.sType             = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+    info.pNext             = nullptr;
+
+    info.imageType         = VK_IMAGE_TYPE_2D;
+
+    info.format            = format;
+    info.extent            = extent;
+
+    info.mipLevels         = 1;
+    info.arrayLayers       = 1;
+
+    //for MSAA. I won't be using it, so only 1 sample per pixel
+    info.samples           = VK_SAMPLE_COUNT_1_BIT;
+
+    info.tiling            = VK_IMAGE_TILING_OPTIMAL;
+    info.usage             = usageFlags;
+
+    return info;
+  }
+
+  // Switched to designated initializers,
+  // because it's more modern, and require less typing
+
+  VkImageViewCreateInfo imageViewCreateInfo(
+    VkFormat format,
+    VkImage image,
+    VkImageAspectFlags aspectFlags
+  ) {
+    VkImageViewCreateInfo info = {
+      .sType                 = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+      .pNext                 = nullptr,
+      .image                 = image,
+      .viewType              = VK_IMAGE_VIEW_TYPE_2D,
+      .format                = format,
+      .subresourceRange      = {
+        .aspectMask     = aspectFlags,
+        .baseMipLevel   = 0,
+        .levelCount     = 1,
+        .baseArrayLayer = 0,
+        .layerCount     = 1,
+      }
+    };
 
     return info;
   }
