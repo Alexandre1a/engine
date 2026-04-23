@@ -1,9 +1,8 @@
 find_package(Git)
 
 if (GIT_FOUND)
-  message("Found git !")
   execute_process(
-    COMMAND ${GIT_EXECUTABLE} describe --tags --allways
+    COMMAND ${GIT_EXECUTABLE} describe --tags --always
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     OUTPUT_VARIABLE ENGINE_VERSION
     RESULT_VARIABLE GIT_DESCRIBE_ERROR_CODE
