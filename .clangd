@@ -5,3 +5,4 @@ CompileFlags:
     - -DIMAGES_IMPL
     - -DINITIALIZERS_IMPL
     - -DPIPELINES_IMPL
+    - -DDESCRIPTORS_IMPL

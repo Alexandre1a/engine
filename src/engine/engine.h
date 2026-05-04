@@ -3,15 +3,15 @@
 // Normal header
 
 #include "types.h"
-#include <cstddef>
-#include <fmt/base.h>
+#include <cstdint>
 #include <vulkan/vulkan_core.h>
 
 
 struct FrameData {
   VkCommandPool   _commandPool;
   VkCommandBuffer _mainCommandBuffer;
-  VkSemaphore     _swapchainSemaphore, _renderSemaphore;
+  VkSemaphore     _swapchainSemaphore;
+  VkSemaphore     _renderSemaphore;
   VkFence         _renderFence;
   DeletionQueue   _deletionQueue;
 };
@@ -72,8 +72,14 @@ class Engine {
     void initCommands();
     void initSyncStructures();
 
-    void createSwapchain(uint32_t width, uint32_t height);
+    void createSwapchain(
+      uint32_t width,
+      uint32_t height
+    );
     void destroySwapchain();
+    void drawBackground(
+      VkCommandBuffer cmd
+    );
 };
 
 #endif
@@ -207,43 +213,83 @@ void Engine::cleanup() {
 
 void Engine::draw() {
  	// wait until the gpu has finished rendering the last frame. Timeout of 1s
- 	VK_CHECK(vkWaitForFences(_device, 1, &getCurrentFrame()._renderFence, true, 1000000000));
-  // Flush frame data
+ 	VK_CHECK(vkWaitForFences(_device, 1, &getCurrentFrame()._renderFence, true, UINT64_MAX));
+
+ // Flush frame data
   getCurrentFrame()._deletionQueue.flush();
-  // Reset fences to redo sync
-	VK_CHECK(vkResetFences(_device, 1, &getCurrentFrame()._renderFence));
 
 	// Request image from the swapchain
 	uint32_t swapchainImageIndex;
-	VK_CHECK(vkAcquireNextImageKHR(_device, _swapchain, 1000000000, getCurrentFrame()._swapchainSemaphore, nullptr, &swapchainImageIndex));
+	VK_CHECK(vkAcquireNextImageKHR(_device, _swapchain, UINT64_MAX, getCurrentFrame()._swapchainSemaphore, nullptr, &swapchainImageIndex));
+
+  // Reset fences to redo sync
+  VK_CHECK(vkResetFences(_device, 1, &getCurrentFrame()._renderFence));
 
 	VkCommandBuffer cmd = getCurrentFrame()._mainCommandBuffer;
 
+	_drawExtent.width   = _drawImage.imageExtent.width;
+	_drawExtent.height  = _drawImage.imageExtent.height;
+
 	VK_CHECK(vkResetCommandBuffer(cmd, 0));
 
-	VkCommandBufferBeginInfo cmdBeginInfo = vkinit::commandBufferBeginInfo(VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT);
+	VkCommandBufferBeginInfo cmdBeginInfo = {
+	  vkinit::commandBufferBeginInfo(
+			VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT
+		)
+	};
 
 	VK_CHECK(vkBeginCommandBuffer(cmd, &cmdBeginInfo));
 
-	vkutil::transitionImage(cmd, _swapchainImages[swapchainImageIndex], VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL);
+	vkutil::transitionImage(
+	  cmd,
+		_drawImage.image,
+	  VK_IMAGE_LAYOUT_UNDEFINED,
+		VK_IMAGE_LAYOUT_GENERAL
+	);
 
-	VkClearColorValue clearValue;
-	float flash = std::abs(std::sin(_frameNumber / 120.f));
-	clearValue = { { 0.0f, 0.0f, flash, 1.0f } };
+	drawBackground(cmd);
 
-	VkImageSubresourceRange clearRange = vkinit::imageSubresourceRange(VK_IMAGE_ASPECT_COLOR_BIT);
-	vkCmdClearColorImage(cmd, _swapchainImages[swapchainImageIndex], VK_IMAGE_LAYOUT_GENERAL, &clearValue, 1, &clearRange);
+	// Transfer the draw image and swapchain image to the correct layouts
+	vkutil::transitionImage(
+  	cmd,
+  	_drawImage.image,
+    VK_IMAGE_LAYOUT_GENERAL,
+    VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL
+	);
 
-	vkutil::transitionImage(cmd, _swapchainImages[swapchainImageIndex],VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+	vkutil::transitionImage(
+  	cmd,
+  	_swapchainImages[swapchainImageIndex],
+    VK_IMAGE_LAYOUT_UNDEFINED,
+    VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL
+	);
 
+	// Copy image -> swapchain
+	vkutil::copyImageToImage(
+	  cmd,
+		_drawImage.image,
+		_swapchainImages[swapchainImageIndex],
+		_drawExtent,
+		_swapchainExtent
+	);
+
+	// Uses the present layout to display into the screen
+	vkutil::transitionImage(
+	  cmd,
+		_swapchainImages[swapchainImageIndex],
+		VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+		VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
+	);
+
+	// Locks the buffer, allowing it to be executed
 	VK_CHECK(vkEndCommandBuffer(cmd));
 
 	VkCommandBufferSubmitInfo cmdinfo = vkinit::commandBufferSubmitInfo(cmd);
 
-	VkSemaphoreSubmitInfo waitInfo = vkinit::semaphoreSubmitInfo(VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR,getCurrentFrame()._swapchainSemaphore);
+	VkSemaphoreSubmitInfo waitInfo = vkinit::semaphoreSubmitInfo(VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR, getCurrentFrame()._swapchainSemaphore);
 	VkSemaphoreSubmitInfo signalInfo = vkinit::semaphoreSubmitInfo(VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT, getCurrentFrame()._renderSemaphore);
 
-	VkSubmitInfo2 submit = vkinit::submitInfo(&cmdinfo,&signalInfo,&waitInfo);
+	VkSubmitInfo2 submit = vkinit::submitInfo(&cmdinfo, &signalInfo, &waitInfo);
 
 	VK_CHECK(vkQueueSubmit2(_graphicsQueue, 1, &submit, getCurrentFrame()._renderFence));
 
@@ -422,6 +468,7 @@ void Engine::initSwapchain() {
   vmaCreateImage(
     _allocator,
     &rImgInfo,
+    &rImgAllocInfo,
     &_drawImage.image,
     &_drawImage.allocation,
     nullptr
@@ -431,7 +478,7 @@ void Engine::initSwapchain() {
     vkinit::imageViewCreateInfo(
       _drawImage.imageFormat,
       _drawImage.image,
-      VK_IMAGE_ASPECT_DEPTH_BIT
+      VK_IMAGE_ASPECT_COLOR_BIT
     )
   };
 
@@ -445,7 +492,7 @@ void Engine::initSwapchain() {
   );
 
   // Add to deletion queues
-  _mainDeletionQueue.pushFunction([=]() {
+  _mainDeletionQueue.pushFunction([this]() {
     vkDestroyImageView(
       _device,
       _drawImage.imageView,
@@ -456,7 +503,7 @@ void Engine::initSwapchain() {
       _drawImage.image,
       _drawImage.allocation
     );
-  })
+  });
 
   #ifdef DEBUG
   fmt::println("Swapchain initialized !");
@@ -468,14 +515,32 @@ void Engine::initCommands() {
   fmt::println("Initializing vulkan commands..");
   #endif
 
-  VkCommandPoolCreateInfo commandPoolInfo = { vkinit::commandPoolCreateInfo(_graphicsQueueFamily, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT) };
+  VkCommandPoolCreateInfo commandPoolInfo = {
+    vkinit::commandPoolCreateInfo(
+      _graphicsQueueFamily,
+      VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT
+    )
+  };
 
-  for (uint32_t i = 0; i < FRAME_OVERLAP; i++) {
-    VK_CHECK(vkCreateCommandPool(_device, &commandPoolInfo, nullptr, &_frames[i]._commandPool));
+  for ( uint32_t i = 0; i < FRAME_OVERLAP; i++ ) {
+    VK_CHECK(
+      vkCreateCommandPool(
+        _device,
+        &commandPoolInfo,
+        nullptr,
+        &_frames[i]._commandPool
+      )
+    );
 
     VkCommandBufferAllocateInfo cmdAllocInfo = vkinit::commandBufferAllocateInfo(_frames[i]._commandPool, 1);
 
-    VK_CHECK(vkAllocateCommandBuffers(_device, &cmdAllocInfo, &_frames[i]._mainCommandBuffer));
+    VK_CHECK(
+      vkAllocateCommandBuffers(
+        _device,
+        &cmdAllocInfo,
+        &_frames[i]._mainCommandBuffer
+      )
+    );
   }
   #ifdef DEBUG
   fmt::println("Vulan commands initialized !");
@@ -554,6 +619,28 @@ void Engine::destroySwapchain() {
   #ifdef DEBUG
   fmt::println("Swapchain destroyed !");
   #endif
+}
+
+void Engine::drawBackground(
+  VkCommandBuffer cmd
+) {
+  VkClearColorValue clearValue;
+
+  float flash = { std::abs(std::sin(_frameNumber / 120.0f)) };
+
+  clearValue  = { { 0.0f, 0.0f, flash, 1.0f } };
+
+  VkImageSubresourceRange clearRange = vkinit::imageSubresourceRange(VK_IMAGE_ASPECT_COLOR_BIT);
+
+  // Clear Image
+  vkCmdClearColorImage(
+    cmd,
+    _drawImage.image,
+    VK_IMAGE_LAYOUT_GENERAL,
+    &clearValue,
+    1,
+    &clearRange
+  );
 }
 
 

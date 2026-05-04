@@ -25,7 +25,9 @@ find_package( glfw3 REQUIRED )
 find_package( glm REQUIRED )
 find_package( VulkanMemoryAllocator CONFIG REQUIRED )
 find_package( fmt REQUIRED )
-find_package( Git QUIET )
+# Shader compilers
+# Todo
+#find_program( GLSLANG_VALIDATOR "glslangValidator" HINTS $ENV{VULKAN_SDK}/bin REQUIRED )
 
 
 # fastgltf because it's not in nixpkgs
@@ -47,8 +49,10 @@ FetchContent_MakeAvailable(vk-bootstrap)
 
 # A function to automate executables aditions
 function ( addBinary BINARY_NAME )
-  cmake_parse_arguments ( BINARY "" "SHADER" "LIBS;TEXTURES;MODELS" ${ARGN} )
-  add_executable ( ${BINARY_NAME} src/${BINARY_NAME}.cpp )
+  cmake_parse_arguments ( BINARY "" "SOURCE" "SHADER;LIBS;TEXTURES;MODELS" ${ARGN} )
+  if (DEFINED BINARY_SOURCE)
+    add_executable ( ${BINARY_NAME} src/${BINARY_SOURCE}.cpp )
+  endif()
   # Sets the output dir to have clear separation between binaries
   set_target_properties ( ${BINARY_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${BINARY_NAME} )
   set_target_properties ( ${BINARY_NAME} PROPERTIES CXX_STANDARD 20 ) # Uses C++20
@@ -61,12 +65,12 @@ function ( addBinary BINARY_NAME )
 
   # Define VULKAN_HPP_HANDLE_ERROR_OUT_OF_DATE_AS_SUCCESS to treat VK_ERROR_OUT_OF_DATE_KHR as a success code
   target_compile_definitions (
-  ${BINARY_NAME}
-  PRIVATE
-  "VULKAN_HPP_HANDLE_ERROR_OUT_OF_DATE_AS_SUCCESS"
-  $<$<CONFIG:Debug>:DEBUG> # So CMAKE expose a #define DEBUG for debug builds
-  # Exposes versions
-  BUILD_ID="${ENGINE_VERSION}"
+    ${BINARY_NAME}
+    PRIVATE
+    "VULKAN_HPP_HANDLE_ERROR_OUT_OF_DATE_AS_SUCCESS"
+    $<$<CONFIG:Debug>:DEBUG> # So CMAKE expose a #define DEBUG for debug builds
+    # Exposes versions
+    BUILD_ID="${ENGINE_VERSION}"
   )
 
 
@@ -107,7 +111,8 @@ endfunction()
 # Adds the main binary
 
 addBinary (
-  main
+  engine
+  SOURCE main
 
   LIBS glfw fmt vk-bootstrap vulkan
 )
