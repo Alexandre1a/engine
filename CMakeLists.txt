@@ -53,6 +53,8 @@ function ( addBinary BINARY_NAME )
   if (DEFINED BINARY_SOURCE)
     add_executable ( ${BINARY_NAME} src/${BINARY_SOURCE}.cpp )
   endif()
+
+  target_include_directories( ${BINARY_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src )
   # Sets the output dir to have clear separation between binaries
   set_target_properties ( ${BINARY_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${BINARY_NAME} )
   set_target_properties ( ${BINARY_NAME} PROPERTIES CXX_STANDARD 20 ) # Uses C++20
@@ -112,7 +114,12 @@ endfunction()
 
 addBinary (
   engine
-  SOURCE main
+  SOURCE Engine/main
 
   LIBS glfw fmt vk-bootstrap vulkan
+)
+
+addBinary (
+  server
+  SOURCE Server/main
 )

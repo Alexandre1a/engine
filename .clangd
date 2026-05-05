@@ -6,3 +6,4 @@ CompileFlags:
     - -DINITIALIZERS_IMPL
     - -DPIPELINES_IMPL
     - -DDESCRIPTORS_IMPL
+    - -DTIMER_IMPL
