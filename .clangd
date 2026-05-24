@@ -7,3 +7,6 @@ CompileFlags:
     - -DPIPELINES_IMPL
     - -DDESCRIPTORS_IMPL
     - -DTIMER_IMPL
+    - -DLOGGER_IMPL
+    - -DSERVER_INIT_IMPL
+    - -DSERVER_IMPL

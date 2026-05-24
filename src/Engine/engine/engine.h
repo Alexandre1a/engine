@@ -2,8 +2,10 @@
 #define ENGINE_H
 // Normal header
 
-#include "Common/types.h"
 
+#include "descriptors.h" // Required for public interface custom allocator
+#include "Common/Types.h"
+#include <vulkan/vulkan_core.h>
 
 
 struct FrameData {
@@ -55,6 +57,11 @@ class Engine {
     AllocatedImage            _drawImage;
     VkExtent2D                _drawExtent;
 
+    // Descriptor Sets
+    DescriptorAllocator       globalDescriptorAllocator;
+    VkDescriptorSet           _drawImageDescriptors;
+    VkDescriptorSetLayout     _drawImageDescriptorLayout;
+
 
     void init();
 
@@ -79,6 +86,8 @@ class Engine {
     void drawBackground(
       VkCommandBuffer cmd
     );
+
+    void initDescriptors();
 };
 
 #endif
@@ -91,16 +100,19 @@ class Engine {
 // Implementation defines
 #define IMAGES_IMPL
 #define INITIALIZERS_IMPL
+#define DESCRIPTORS_IMPL
 #define CALLBACK_IMPL
 #define TIMER_IMPL
+#define TYPES_IMPL
 #define VMA_IMPLEMENTATION
 
 // Custom includes
 #include "images.h"
 #include "initializers.h"
 #include "callbacks.h"
-#include "Common/timer.h"
-#include "Common/types.h"
+#include "descriptors.h"
+#include "Common/Types.h"
+#include "Common/Timer.h"
 
 #include "VkBootstrap.h"
 #include "vk_mem_alloc.h"
@@ -115,20 +127,24 @@ constexpr bool bUseValidationLayers = true;
 // Abort when there is an error
 // Todo : Give an error message or crash dump
 
-using namespace std;
-#define VK_CHECK(x)                                        \
+//using namespace std;
+//#define VK_CHECK(x)                                        \
   do {                                                      \
     VkResult err = x;                                        \
-    if (err) {                                                \
-      fmt::println("Vulkan error : {}", string_VkResult(err)); \
-      abort();                                                  \
-    }                                                            \
-  } while (0)                                                     \
+//    if (err) {                                                \
+//      fmt::println("[Engine:Error] Vulkan error : {}", string_VkResult(err)); \
+//      abort();                                                  \
+//    }                                                            \
+//  } while (0)                                                     \
+
+//======================
+//=== Main Functions ===
+//======================
 
 void Engine::init() {
   #ifdef DEBUG
-  fmt::println("Initializing the engine...");
-  fmt::println("Current engine version {}", BUILD_ID);
+  fmt::println("[Engine:Init] Initializing the engine...");
+  fmt::println("[Engine:Info] Current engine version {}", BUILD_ID);
   #endif
 
   glfwInit();
@@ -146,18 +162,18 @@ void Engine::init() {
 
   glfwSetKeyCallback(window, Callback::keyboardCallback);
 
-  _isInitialized = true;
-
   initRender();
 
+  _isInitialized = true;
+
   #ifdef DEBUG
-  fmt::println("Engine Initialized !");
+  fmt::println("[Engine:Init] Engine Initialized !");
   #endif
 }
 
 void Engine::cleanup() {
   #ifdef DEBUG
-  fmt::println("Cleaning up...");
+  fmt::println("[Engine:Cleanup] Cleaning up...");
   #endif
   if (_isInitialized) {
     // Wait for the GPU to stop working
@@ -209,7 +225,7 @@ void Engine::cleanup() {
   }
 
   #ifdef DEBUG
-  fmt::println("Engine cleaned up !");
+  fmt::println("[Engine:Cleanup] Engine cleaned up !");
   #endif
 }
 
@@ -313,7 +329,7 @@ void Engine::draw() {
 
 void Engine::run() {
   #ifdef DEBUG
-  fmt::println("Running...");
+  fmt::println("[Engine:Info] Running...");
   RunTimer timer;
   timer.startTimer();
   #endif
@@ -337,9 +353,13 @@ void Engine::run() {
     draw();
   }
   #ifdef DEBUG
-  fmt::println("Engine has finished running after {} seconds!", timer.endTimer());
+  fmt::println("[Engine:Info] Engine has finished running after {} seconds!", timer.endTimer());
   #endif
 }
+
+//======================
+//=== Init Functions ===
+//======================
 
 void Engine::initRender() {
   initVulkan();
@@ -348,11 +368,12 @@ void Engine::initRender() {
   //initFramebuffers();
   initCommands();
   initSyncStructures();
+  initDescriptors();
 }
 
 void Engine::initVulkan() {
   #ifdef DEBUG
-  fmt::println("Initializing Vulkan...");
+  fmt::println("[Engine:Init] Initializing Vulkan...");
   #endif
   vkb::InstanceBuilder builder;
 
@@ -371,7 +392,7 @@ void Engine::initVulkan() {
 
   // Create the surface
   if (glfwCreateWindowSurface(_instance, window, nullptr, & _surface) != VK_SUCCESS) {
-    throw std::runtime_error("Failed to create window surface !\nAborting...");
+    throw std::runtime_error("[Engine:Error] Failed to create window surface !\nAborting...");
   }
 
   // Features
@@ -400,7 +421,7 @@ void Engine::initVulkan() {
 
   vkb::DeviceBuilder  deviceBuilder { physicalDevice };
   #ifdef DEBUG
-  fmt::println("Device {}", physicalDevice.name);
+  fmt::println("[Engine:Info] Device {}", physicalDevice.name);
   #endif
   vkb::Device           vkbDevice     { deviceBuilder.build().value() };
 
@@ -423,13 +444,13 @@ void Engine::initVulkan() {
   });
 
   #ifdef DEBUG
-  fmt::println("Vulkan initialized !");
+  fmt::println("[Engine:Init] Vulkan initialized !");
   #endif
 }
 
 void Engine::initSwapchain() {
   #ifdef DEBUG
-  fmt::println("Initializing the swapchain...");
+  fmt::println("[Engine:Init] Initializing the swapchain...");
   #endif
 
   createSwapchain(_windowExtent.width, _windowExtent.height);
@@ -507,13 +528,13 @@ void Engine::initSwapchain() {
   });
 
   #ifdef DEBUG
-  fmt::println("Swapchain initialized !");
+  fmt::println("[Engine:Init] Swapchain initialized !");
   #endif
 }
 
 void Engine::initCommands() {
   #ifdef DEBUG
-  fmt::println("Initializing vulkan commands..");
+  fmt::println("[Engine:Init] Initializing Vulkan commands..");
   #endif
 
   VkCommandPoolCreateInfo commandPoolInfo = {
@@ -544,13 +565,13 @@ void Engine::initCommands() {
     );
   }
   #ifdef DEBUG
-  fmt::println("Vulan commands initialized !");
+  fmt::println("[Engine:Init] Vulkan commands initialized !");
   #endif
 }
 
 void Engine::initSyncStructures() {
   #ifdef DEBUG
-  fmt::println("Creating sync structures...");
+  fmt::println("[Engine:Init] Creating sync structures...");
   #endif
 
   VkFenceCreateInfo fenceCreateInfo = vkinit::fenceCreateInfo(VK_FENCE_CREATE_SIGNALED_BIT);
@@ -564,16 +585,87 @@ void Engine::initSyncStructures() {
 	}
 
   #ifdef DEBUG
-  fmt::println("Sync structures created !");
+  fmt::println("[Engine:Init] Sync structures created !");
   #endif
 }
+
+void Engine::initDescriptors(){
+  #ifdef DEBUG
+  fmt::println("[Engine:Init] Initializing descriptors...");
+  #endif
+
+  std::vector<DescriptorAllocator::PoolSizeRatio> sizes = {
+    { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1 }
+  };
+
+  globalDescriptorAllocator.initPool(
+    _device,
+    10,
+    sizes
+  );
+
+  {
+    DescriptorLayoutBuilder builder;
+    builder.addBinding(0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
+    _drawImageDescriptorLayout = builder.build(
+      _device,
+      VK_SHADER_STAGE_COMPUTE_BIT
+    );
+  }
+
+  _drawImageDescriptors = globalDescriptorAllocator.allocate(
+    _device,
+    _drawImageDescriptorLayout
+  );
+
+  VkDescriptorImageInfo imgInfo {
+    .imageView    = _drawImage.imageView,
+    .imageLayout  = VK_IMAGE_LAYOUT_GENERAL
+  };
+
+  VkWriteDescriptorSet drawImageWrite = {
+    .sType            = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+    .pNext            = nullptr,
+    .dstSet           = _drawImageDescriptors,
+    .dstBinding       = 0,
+    .descriptorCount  = 1,
+    .descriptorType   = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+    .pImageInfo       = &imgInfo
+  };
+
+  vkUpdateDescriptorSets(
+    _device,
+    1,
+    &drawImageWrite,
+    0,
+    nullptr
+  );
+
+  _mainDeletionQueue.pushFunction([this]() {
+    globalDescriptorAllocator.destroyPool(_device);
+
+    vkDestroyDescriptorSetLayout(
+      _device,
+      _drawImageDescriptorLayout,
+      nullptr
+    );
+  });
+
+  #ifdef DEBUG
+  fmt::println("[Engine:Init] Descriptors initialized !");
+  #endif
+}
+
+//================================
+//=== Render-related Functions ===
+//================================
 
 void Engine::createSwapchain(
   uint32_t width,
   uint32_t height
 ) {
   #ifdef DEBUG
-  fmt::println("Creating the Swapchain...");
+  fmt::println("[Engine:Init] Creating the Swapchain...");
   #endif
   vkb::SwapchainBuilder swapchainBuilder {
     _choosenGPU,
@@ -603,13 +695,13 @@ void Engine::createSwapchain(
   _swapchainImageViews = { vkbSwapchain.get_image_views().value() };
 
   #ifdef DEBUG
-  fmt::println("Swapchain created with dimentions {} by {}", vkbSwapchain.extent.width, vkbSwapchain.extent.height);
+  fmt::println("[Engine:Info] Swapchain created with dimentions {} by {}", vkbSwapchain.extent.width, vkbSwapchain.extent.height);
   #endif
 }
 
 void Engine::destroySwapchain() {
   #ifdef DEBUG
-  fmt::println("Destroying the swapchain...");
+  fmt::println("[Engine:Cleanup] Destroying the swapchain...");
   #endif
   vkDestroySwapchainKHR(_device, _swapchain, nullptr);
 
@@ -618,7 +710,7 @@ void Engine::destroySwapchain() {
   }
 
   #ifdef DEBUG
-  fmt::println("Swapchain destroyed !");
+  fmt::println("[Engine:Cleanup]Swapchain destroyed !");
   #endif
 }
 

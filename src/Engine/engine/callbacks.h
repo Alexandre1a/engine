@@ -2,7 +2,7 @@
 #define CALLBACK_H
 // Header
 // Other includes
-#include "Common/types.h"
+#include "Common/Types.h"
 
 class Callback {
   public:

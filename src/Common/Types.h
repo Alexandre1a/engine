@@ -28,7 +28,18 @@
 
 // Custom headers
 //#include "callbacks.h"
-#include "timer.h"
+#include "Timer.h"
+#include "Logger.h"
+
+// Custom macro
+#define VK_CHECK(x)                                        \
+  do {                                                      \
+    VkResult err = x;                                        \
+    if (err) {                                                \
+      fmt::println("[Engine:Error] Vulkan error : {}", string_VkResult(err)); \
+      abort();                                                  \
+    }                                                            \
+  } while (0)                                                     \
 
 
 // Custom types

@@ -1,7 +1,7 @@
 #ifndef INITIALIZERS_H
 #define INITIALIZERS_H
 // Normal header
-#include "Common/types.h"
+#include "Common/Types.h"
 
 namespace vkinit {
   VkCommandPoolCreateInfo commandPoolCreateInfo(

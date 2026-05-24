@@ -1,7 +1,7 @@
 #ifndef IMAGES_H
 #define IMAGES_H
 // Normal header
-#include "Common/types.h"
+#include "Common/Types.h"
 
 namespace vkutil {
   void transitionImage(
