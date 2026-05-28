@@ -5,6 +5,8 @@
 
 #include "descriptors.h" // Required for public interface custom allocator
 #include "Common/Types.h"
+#include <GLFW/glfw3.h>
+#include <fmt/base.h>
 #include <vulkan/vulkan_core.h>
 
 
@@ -62,6 +64,10 @@ class Engine {
     VkDescriptorSet           _drawImageDescriptors;
     VkDescriptorSetLayout     _drawImageDescriptorLayout;
 
+    // Pipelines
+    VkPipeline                _gradientPipeline;
+    VkPipelineLayout          _gradientPipelineLayout;
+
 
     void init();
 
@@ -77,6 +83,8 @@ class Engine {
     void initSwapchain();
     void initCommands();
     void initSyncStructures();
+    void initPipelines();
+    void initBackgroundPipelines();
 
     void createSwapchain(
       uint32_t width,
@@ -101,6 +109,7 @@ class Engine {
 #define IMAGES_IMPL
 #define INITIALIZERS_IMPL
 #define DESCRIPTORS_IMPL
+#define PIPELINES_IMPL
 #define CALLBACK_IMPL
 #define TIMER_IMPL
 #define TYPES_IMPL
@@ -111,6 +120,7 @@ class Engine {
 #include "initializers.h"
 #include "callbacks.h"
 #include "descriptors.h"
+#include "pipelines.h"
 #include "Common/Types.h"
 #include "Common/Timer.h"
 
@@ -369,6 +379,7 @@ void Engine::initRender() {
   initCommands();
   initSyncStructures();
   initDescriptors();
+  initPipelines();
 }
 
 void Engine::initVulkan() {
@@ -656,6 +667,100 @@ void Engine::initDescriptors(){
   #endif
 }
 
+void Engine::initPipelines() {
+  #ifdef DEBUG
+  fmt::println("[Engine:Init] Initializing pipelines...");
+  #endif
+  initBackgroundPipelines();
+
+  #ifdef DEBUG
+  fmt::println("[Engine:Init] Pipelines initialized !");
+  #endif
+}
+
+void Engine::initBackgroundPipelines() {
+  #ifdef DEBUG
+  fmt::println("[Engine:Init] Initializing compute pipelines...");
+  #endif
+  VkPipelineLayoutCreateInfo computeLayout {
+    .sType          = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
+    .pNext          = nullptr,
+    .setLayoutCount = 1,
+    .pSetLayouts    = &_drawImageDescriptorLayout
+  };
+
+  VK_CHECK(
+    vkCreatePipelineLayout(
+      _device,
+      &computeLayout,
+      nullptr,
+      &_gradientPipelineLayout
+    );
+  );
+
+  // Create the actual shader
+  VkShaderModule computeDrawShader;
+  if (
+    !vkutil::loadShaderModule(
+      "shaders/gradient.spv",
+      _device,
+      &computeDrawShader
+    )
+  ) {
+    fmt::println("[Engine:Error] Error when building the compute shader !");
+  }
+
+  VkPipelineShaderStageCreateInfo stageInfo{
+    .sType    = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+    .pNext    = nullptr,
+    .stage    = VK_SHADER_STAGE_COMPUTE_BIT,
+    .module   = computeDrawShader,
+    .pName    = "main"
+  };
+
+  VkComputePipelineCreateInfo computePipelineCreateInfo {
+    .sType    = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
+    .pNext    = nullptr,
+    .stage    = stageInfo,
+    .layout   = _gradientPipelineLayout
+  };
+
+  VK_CHECK(
+    vkCreateComputePipelines(
+      _device,
+      VK_NULL_HANDLE,
+      1,
+      &computePipelineCreateInfo,
+      nullptr,
+      &_gradientPipeline
+    );
+  );
+
+  // Do some cleanup
+  vkDestroyShaderModule(
+    _device,
+    computeDrawShader,
+    nullptr
+  );
+
+  _mainDeletionQueue.pushFunction([this]() {
+    vkDestroyPipelineLayout(
+      _device,
+      _gradientPipelineLayout,
+      nullptr
+    );
+
+    vkDestroyPipeline(
+      _device,
+      _gradientPipeline,
+      nullptr
+    );
+  });
+  #ifdef DEBUG
+  fmt::println("[Engine:Init] Compute pipelines initalized !");
+  #endif
+}
+
 //================================
 //=== Render-related Functions ===
 //================================
@@ -682,7 +787,9 @@ void Engine::createSwapchain(
         .colorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR
       }
     )
-    .set_desired_present_mode(VK_PRESENT_MODE_FIFO_KHR) // VSync
+    .set_desired_present_mode(VK_PRESENT_MODE_FIFO_KHR)
+    // FIFO = VSync
+    // Mailbox = Unapped
     .set_desired_extent(width, height)
     .add_image_usage_flags(VK_IMAGE_USAGE_TRANSFER_DST_BIT)
     .build()
@@ -710,7 +817,7 @@ void Engine::destroySwapchain() {
   }
 
   #ifdef DEBUG
-  fmt::println("[Engine:Cleanup]Swapchain destroyed !");
+  fmt::println("[Engine:Cleanup] Swapchain destroyed !");
   #endif
 }
 
@@ -725,15 +832,34 @@ void Engine::drawBackground(
 
   VkImageSubresourceRange clearRange = vkinit::imageSubresourceRange(VK_IMAGE_ASPECT_COLOR_BIT);
 
-  // Clear Image
-  vkCmdClearColorImage(
+  vkCmdBindPipeline(
     cmd,
-    _drawImage.image,
-    VK_IMAGE_LAYOUT_GENERAL,
-    &clearValue,
-    1,
-    &clearRange
+    VK_PIPELINE_BIND_POINT_COMPUTE,
+    _gradientPipeline
   );
+
+  vkCmdBindDescriptorSets(
+    cmd,
+    VK_PIPELINE_BIND_POINT_COMPUTE,
+    _gradientPipelineLayout,
+    0,
+    1,
+    &_drawImageDescriptors,
+    0,
+    nullptr
+  );
+
+  vkCmdDispatch(
+    cmd,
+    std::ceil(
+      _drawExtent.width / 16.0
+    ),
+    std::ceil(
+      _drawExtent.height / 16.0
+    ),
+    1
+  );
+
 }
 
 

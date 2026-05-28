@@ -27,29 +27,73 @@ find_package( VulkanMemoryAllocator CONFIG REQUIRED )
 find_package( fmt REQUIRED )
 # Shader compilers
 # Todo
-#find_program( GLSLANG_VALIDATOR "glslangValidator" HINTS $ENV{VULKAN_SDK}/bin REQUIRED )
 
+add_executable (glslang::validator IMPORTED)
+find_program (GLSLANG_VALIDATOR "glslangValidator" HINTS $ENV{VULKAN_SDK}/bin REQUIRED)
+set_property (TARGET glslang::validator PROPERTY IMPORTED_LOCATION "${GLSLANG_VALIDATOR}")
+find_program(SLANGC_EXECUTABLE slangc HINTS $ENV{VULKAN_SDK}/bin REQUIRED)
 
 # fastgltf because it's not in nixpkgs
 
 FetchContent_Declare(
-    fastgltf
-    GIT_REPOSITORY https://github.com/spnda/fastgltf.git
-    GIT_TAG v0.8.0
+  fastgltf
+  GIT_REPOSITORY https://github.com/spnda/fastgltf.git
+  GIT_TAG v0.8.0
 )
 FetchContent_MakeAvailable(fastgltf)
 
 # vk-bootstrap because CMAKE can't find it on NixOS
 FetchContent_Declare(
-    vk-bootstrap
-    GIT_REPOSITORY https://github.com/charles-lunarg/vk-bootstrap.git
-    GIT_TAG v1.3.295
+  vk-bootstrap
+  GIT_REPOSITORY https://github.com/charles-lunarg/vk-bootstrap.git
+  GIT_TAG v1.3.295
 )
 FetchContent_MakeAvailable(vk-bootstrap)
 
+# Helper functions to build shaders
+function(addGlslShader SOURCE OUTPUT_DIR)
+  get_filename_component(SHADER_NAME ${SOURCE} NAME_WE)
+  set(SPV_FILE "${OUTPUT_DIR}/${SHADER_NAME}.spv")
+  add_custom_command(
+    OUTPUT ${SPV_FILE}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${OUTPUT_DIR}
+    COMMAND glslang::validator
+      -V
+      --target-env vulkan1.3 # Change if needed
+      -o ${SPV_FILE}
+      ${SOURCE}
+    DEPENDS ${SOURCE}
+    COMMENT "Compiling GLSL shader: ${SOURCE} -> ${SPV_FILE}"
+    VERBATIM
+  )
+  set(SPV_FILE ${SPV_FILE} PARENT_SCOPE)
+endfunction()
+
+
+function(addSlangShader SOURCES ENTRY_POINTS OUTPUT_DIR)
+  set(SPV_FILE "${OUTPUT_DIR}/slang.spv")
+  add_custom_command(
+    OUTPUT ${SPV_FILE}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${OUTPUT_DIR}
+    COMMAND ${SLANGC_EXECUTABLE}
+      ${SOURCES}
+      -target spirv
+      -profile spirv_1_4+spvRayQueryKHR # Change if needed
+      -emit-spirv-directly
+      -fvk-use-entrypoint-name
+      ${ENTRY_POINTS}
+      -o ${SPV_FILE}
+    DEPENDS ${SOURCES}
+    COMMENT "Compiling Slang shaders -> ${SPV_FILE}"
+    VERBATIM
+  )
+  set(SPV_FILE ${SPV_FILE} PARENT_SCOPE)
+endfunction()
+
+
 # A function to automate executables aditions
 function ( addBinary BINARY_NAME )
-  cmake_parse_arguments ( BINARY "" "SOURCE" "SHADER;LIBS;TEXTURES;MODELS" ${ARGN} )
+  cmake_parse_arguments ( BINARY "" "SOURCE" "SHADERS;SLANG_SHADERS;LIBS;TEXTURES;MODELS" ${ARGN} )
   if (DEFINED BINARY_SOURCE)
     add_executable ( ${BINARY_NAME} src/${BINARY_SOURCE}.cpp )
   endif()
@@ -75,7 +119,30 @@ function ( addBinary BINARY_NAME )
     BUILD_ID="${ENGINE_VERSION}"
   )
 
+  if(DEFINED BINARY_SHADERS)
+    set(SHADER_OUTPUT_DIR ${CMAKE_BINARY_DIR}/${BINARY_NAME}/shaders)
+    set(ALL_SPV_FILES "")
+    foreach(SHADER_SRC ${BINARY_SHADERS})
+      if(NOT IS_ABSOLUTE ${SHADER_SRC})
+        set(SHADER_SRC ${CMAKE_CURRENT_SOURCE_DIR}/${SHADER_SRC})
+      endif()
+      addGlslShader(${SHADER_SRC} ${SHADER_OUTPUT_DIR})
+      list(APPEND ALL_SPV_FILES ${SPV_FILE})
+    endforeach()
 
+    add_custom_target(shaders_${BINARY_NAME} DEPENDS ${ALL_SPV_FILES})
+    add_dependencies(${BINARY_NAME} shaders_${BINARY_NAME})
+  endif()
+
+  if(DEFINED BINARY_SLANG_SHADERS)
+    set(SLANG_OUTPUT_DIR ${CMAKE_BINARY_DIR}/${BINARY_NAME}/shaders)
+    if(NOT DEFINED BINARY_SLANG_ENTRIES)
+      message(FATAL_ERROR "addBinary: SLANG_SHADERS nécessite SLANG_ENTRIES")
+    endif()
+    addSlangShader("${BINARY_SLANG_SHADERS}" "${BINARY_SLANG_ENTRIES}" ${SLANG_OUTPUT_DIR})
+    add_custom_target(slang_shaders_${BINARY_NAME} DEPENDS ${SPV_FILE})
+    add_dependencies(${BINARY_NAME} slang_shaders_${BINARY_NAME})
+  endif()
 
   if (DEFINED BINARY_LIBS)
     target_link_libraries ( ${BINARY_NAME} ${BINARY_LIBS} )
@@ -116,6 +183,7 @@ addBinary (
   engine
   SOURCE Engine/main
 
+  SHADERS shaders/gradient.comp
   LIBS glfw fmt vk-bootstrap vulkan
 )
 
