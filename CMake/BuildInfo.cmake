@@ -18,6 +18,24 @@ if (GIT_FOUND)
     OUTPUT_STRIP_TRAILING_WHITESPACE
     ERROR_QUIET
   )
+  execute_process(
+    COMMAND ${GIT_EXECUTABLE} rev-parse --abbrev-ref HEAD
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    OUTPUT_VARIABLE GIT_BRANCH
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+  )
+  set(GIT_DEPS "${CMAKE_SOURCE_DIR}/.git/HEAD")
+  if(GIT_BRANCH AND EXISTS "${CMAKE_SOURCE_DIR}/.git/refs/heads/${GIT_BRANCH}")
+    list(APPEND GIT_DEPS "${CMAKE_SOURCE_DIR}/.git/refs/heads/${GIT_BRANCH}")
+  endif()
+  # Optionnel : index pour les modifications stagées
+  if(EXISTS "${CMAKE_SOURCE_DIR}/.git/index")
+    list(APPEND GIT_DEPS "${CMAKE_SOURCE_DIR}/.git/index")
+  endif()
+
+  # On définit la propriété pour le répertoire source.
+  set_directory_properties(PROPERTIES CMAKE_CONFIGURE_DEPENDS "${GIT_DEPS}")
 endif()
 # Fallback
 

@@ -898,7 +898,7 @@ void Engine::initImgui() {
 
   ImGui_ImplVulkan_Init(&initInfo);
 
-  _mainDeletionQueue.pushFonction([this]() {
+  _mainDeletionQueue.pushFunction([this, imguiPool]() {
     ImGui_ImplVulkan_Shutdown();
     vkDestroyDescriptorPool(
       _device,
