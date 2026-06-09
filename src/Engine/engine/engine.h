@@ -423,6 +423,7 @@ void Engine::initRender() {
   initSyncStructures();
   initDescriptors();
   initPipelines();
+  initImgui();
 }
 
 void Engine::initVulkan() {
