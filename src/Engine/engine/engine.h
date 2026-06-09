@@ -109,9 +109,14 @@ class Engine {
       uint32_t width,
       uint32_t height
     );
+    void buildImgui();
     void destroySwapchain();
     void drawBackground(
       VkCommandBuffer cmd
+    );
+    void drawImgui(
+      VkCommandBuffer cmd,
+      VkImageView targetImageView
     );
 
 
@@ -325,6 +330,19 @@ void Engine::draw() {
 		_swapchainExtent
 	);
 
+	// Set the swapchain image layout to Attachment Optimal so ImGui can write on top of it
+	vkutil::transitionImage(
+	  cmd,
+		_swapchainImages[swapchainImageIndex],
+		VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+		VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+	);
+
+	drawImgui(
+	  cmd,
+		_swapchainImageViews[swapchainImageIndex]
+	);
+
 	// Uses the present layout to display into the screen
 	vkutil::transitionImage(
 	  cmd,
@@ -384,6 +402,7 @@ void Engine::run() {
       continue;
     }
 
+    buildImgui();
     draw();
   }
   #ifdef DEBUG
@@ -890,7 +909,7 @@ void Engine::initImgui() {
       .PipelineRenderingCreateInfo {
         .sType                   = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO_KHR,
         .colorAttachmentCount    = 1,
-        .pColorAttachmentFormats = &_swapchainImageFormat
+        .pColorAttachmentFormats = &_drawImage.imageFormat
       }
     },
     .UseDynamicRendering  = true
@@ -955,6 +974,19 @@ void Engine::createSwapchain(
   #endif
 }
 
+void Engine::buildImgui() {
+  // New frames
+  ImGui_ImplVulkan_NewFrame();
+  ImGui_ImplGlfw_NewFrame();
+  ImGui::NewFrame();
+
+  // Main ImGui things
+  ImGui::ShowDemoWindow();
+
+  // Finish everything
+  ImGui::Render();
+}
+
 void Engine::destroySwapchain() {
   #ifdef DEBUG
   fmt::println("[Engine:Cleanup] Destroying the swapchain...");
@@ -1009,6 +1041,38 @@ void Engine::drawBackground(
     1
   );
 
+}
+
+void Engine::drawImgui(
+  VkCommandBuffer cmd,
+  VkImageView targetImageView
+) {
+  VkRenderingAttachmentInfo colorAttachment {
+    vkinit::attachmentInfo(
+      targetImageView,
+      nullptr,
+      VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+    )
+  };
+  VkRenderingInfo renderInfo {
+    vkinit::renderingInfo(
+      _swapchainExtent,
+      &colorAttachment,
+      nullptr
+    )
+  };
+
+  vkCmdBeginRendering(
+    cmd,
+    &renderInfo
+  );
+
+  ImGui_ImplVulkan_RenderDrawData(
+    ImGui::GetDrawData(),
+    cmd
+  );
+
+  vkCmdEndRendering(cmd);
 }
 
 void Engine::immediateSubmit(
@@ -1079,6 +1143,8 @@ void Engine::immediateSubmit(
   );
 
 }
+
+
 
 #endif
 #endif
