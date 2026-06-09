@@ -26,8 +26,6 @@ find_package( glm REQUIRED )
 find_package( VulkanMemoryAllocator CONFIG REQUIRED )
 find_package( fmt REQUIRED )
 # Shader compilers
-# Todo
-
 add_executable (glslang::validator IMPORTED)
 find_program (GLSLANG_VALIDATOR "glslangValidator" HINTS $ENV{VULKAN_SDK}/bin REQUIRED)
 set_property (TARGET glslang::validator PROPERTY IMPORTED_LOCATION "${GLSLANG_VALIDATOR}")
@@ -93,7 +91,7 @@ endfunction()
 
 # A function to automate executables aditions
 function ( addBinary BINARY_NAME )
-  cmake_parse_arguments ( BINARY "" "SOURCE" "SHADERS;SLANG_SHADERS;LIBS;TEXTURES;MODELS" ${ARGN} )
+  cmake_parse_arguments ( BINARY "IMGUI" "SOURCE" "SHADERS;SLANG_SHADERS;LIBS;TEXTURES;MODELS" ${ARGN} )
   if (DEFINED BINARY_SOURCE)
     add_executable ( ${BINARY_NAME} src/${BINARY_SOURCE}.cpp )
   endif()
@@ -118,6 +116,22 @@ function ( addBinary BINARY_NAME )
     # Exposes versions
     BUILD_ID="${ENGINE_VERSION}"
   )
+  if(BINARY_IMGUI)
+    target_include_directories(${BINARY_NAME} PRIVATE
+      ${CMAKE_SOURCE_DIR}/src/imgui
+      ${CMAKE_SOURCE_DIR}/src/imgui/backends
+    )
+    target_sources(${BINARY_NAME} PRIVATE
+      ${CMAKE_SOURCE_DIR}/src/imgui/imgui.cpp
+
+      ${CMAKE_SOURCE_DIR}/src/imgui/imgui_draw.cpp
+      ${CMAKE_SOURCE_DIR}/src/imgui/imgui_tables.cpp
+      ${CMAKE_SOURCE_DIR}/src/imgui/imgui_widgets.cpp
+
+      ${CMAKE_SOURCE_DIR}/src/imgui/backends/imgui_impl_glfw.cpp
+      ${CMAKE_SOURCE_DIR}/src/imgui/backends/imgui_impl_vulkan.cpp
+    )
+  endif()
 
   if(DEFINED BINARY_SHADERS)
     set(SHADER_OUTPUT_DIR ${CMAKE_BINARY_DIR}/${BINARY_NAME}/shaders)
@@ -185,6 +199,7 @@ addBinary (
 
   SHADERS shaders/gradient.comp
   LIBS glfw fmt vk-bootstrap vulkan
+  IMGUI
 )
 
 addBinary (
