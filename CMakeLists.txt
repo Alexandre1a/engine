@@ -200,6 +200,7 @@ addBinary (
 
   SHADERS shaders/gradient.comp
   SHADERS shaders/gradient_color.comp
+  SHADERS shaders/sky.comp
   LIBS glfw fmt vk-bootstrap vulkan
   IMGUI
 )
