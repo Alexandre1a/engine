@@ -1128,9 +1128,8 @@ void Engine::buildImgui() {
 		  "data4",
 			(float*)& selected.data.data4
 		);
-
-		ImGui::End();
   }
+	ImGui::End();
 
   // Finish everything
   ImGui::Render();
