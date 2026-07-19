@@ -44,7 +44,7 @@ class Engine {
     //========== Class Members ==========
     bool        _isInitialized  { false };
     int         _frameNumber    { 0 };
-    VkExtent2D  _windowExtent   { 1700, 900 };
+    VkExtent2D  _windowExtent   { 1920, 1080 };
 
     GLFWwindow  *window         { nullptr };
 
