@@ -2,6 +2,8 @@
 #define ENGINE_H
 // Normal header
 
+// Current progress
+// 3 - The render Pipeline, not started it yet
 
 #include "descriptors.h" // Required for public interface custom allocator
 #include "Common/Types.h"
@@ -204,6 +206,7 @@ void Engine::init() {
   #ifdef DEBUG
   fmt::println("[Engine:Init] Initializing the engine...");
   fmt::println("[Engine:Info] Current engine version {}", BUILD_ID);
+  fmt::println("[Engine:Info] Compiled on {} at {}", __DATE__ ,__TIME__);
   #endif
 
   glfwInit();
