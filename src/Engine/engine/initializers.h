@@ -69,6 +69,12 @@ namespace vkinit {
     VkRenderingAttachmentInfo* colorAttachment,
     VkRenderingAttachmentInfo* depthAttachment
   );
+
+  VkPipelineShaderStageCreateInfo pipelineShaderStageCreateInfo(
+    VkShaderStageFlagBits stage,
+    VkShaderModule shaderModule,
+    const char * entry = "main"
+  );
 }
 
 
@@ -302,6 +308,24 @@ namespace vkinit {
       .pStencilAttachment     = nullptr
     };
     return renderInfo;
+  }
+
+  VkPipelineShaderStageCreateInfo pipelineShaderStageCreateInfo(
+    VkShaderStageFlagBits stage,
+    VkShaderModule shaderModule,
+    const char * entry
+  ) {
+    VkPipelineShaderStageCreateInfo info {
+      .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+      .pNext = nullptr,
+
+      .stage = stage,
+      .module = shaderModule,
+
+      .pName = entry
+    };
+
+    return info;
   }
 }
 #endif

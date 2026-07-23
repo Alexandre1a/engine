@@ -3,7 +3,7 @@
 // Normal header
 
 // Current progress
-// 3 - The render Pipeline, not started it yet
+// 3 - Graphics Pipeline - Setting up the render pipeline
 
 #include "descriptors.h" // Required for public interface custom allocator
 #include "Common/Types.h"
@@ -1104,7 +1104,7 @@ void Engine::buildImgui() {
   // Main ImGui things
   ImGui::ShowDemoWindow();
 
-  if(ImGui::Begin("background")) {
+  if(ImGui::Begin("Background Shader control")) {
     ComputeEffect& selected = backgroundEffects[currentBackgroundEffect];
 
     ImGui::Text(
