@@ -45,6 +45,29 @@ class PipelineBuilder {
     void setInputTopology(
       VkPrimitiveTopology topology
     );
+
+    void setPolygonMode(
+      VkPolygonMode mode
+    );
+
+    void setCullMode(
+      VkCullModeFlags cullMode,
+      VkFrontFace frontFace
+    );
+
+    void setMultisamplingNone();
+
+    void disableBlending ();
+
+    void setColorAttachmentFormat(
+      VkFormat format
+    );
+
+    void setDepthFormat(
+      VkFormat format
+    );
+
+    void disableDepthtest();
 };
 
 #endif
@@ -263,6 +286,66 @@ void PipelineBuilder::setShaders(
       fragmentShader
     )
   );
+}
+
+void PipelineBuilder::setInputTopology(
+  VkPrimitiveTopology topology
+) {
+  _inputAssembly.topology = topology;
+  // I am not going to use primitive restart rn
+  // so I leave it on false
+  _inputAssembly.primitiveRestartEnable = VK_FALSE;
+}
+
+void PipelineBuilder::setPolygonMode(
+  VkPolygonMode mode
+) {
+  _rasterizer.polygonMode = mode;
+  _rasterizer.lineWidth = 1.0f;
+}
+
+void PipelineBuilder::setCullMode(
+  VkCullModeFlags cullMode,
+  VkFrontFace frontFace
+) {
+  _rasterizer.cullMode = cullMode;
+  _rasterizer.frontFace = frontFace;
+}
+
+void PipelineBuilder::setMultisamplingNone() {
+  _multisampling.sampleShadingEnable = VK_FALSE;
+  // Multisampling defaulted to no multisampling (1 sample per pixel)
+  _multisampling.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+  _multisampling.minSampleShading = 1.0f;
+  _multisampling.pSampleMask = nullptr;
+  // No alpha to coverage either
+  _multisampling.alphaToCoverageEnable = VK_FALSE;
+  _multisampling.alphaToOneEnable = VK_FALSE;
+}
+
+void PipelineBuilder::disableBlending() {
+  // Default write mask
+  _colorBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+  // No blending
+  _colorBlendAttachment.blendEnable = VK_FALSE;
+}
+
+void PipelineBuilder::setDepthFormat(
+  VkFormat format
+) {
+  _renderInfo.depthAttachmentFormat = format;
+}
+
+void PipelineBuilder::disableDepthtest() {
+  _depthStencil.depthTestEnable = VK_FALSE;
+  _depthStencil.depthWriteEnable = VK_FALSE;
+  _depthStencil.depthCompareOp = VK_COMPARE_OP_NEVER;
+  _depthStencil.depthBoundsTestEnable = VK_FALSE;
+  _depthStencil.stencilTestEnable = VK_FALSE;
+  _depthStencil.front = {};
+  _depthStencil.back = {};
+  _depthStencil.minDepthBounds = 0.0f;
+  _depthStencil.maxDepthBounds = 1.0f;
 }
 
 #endif

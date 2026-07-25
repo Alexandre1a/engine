@@ -91,7 +91,7 @@ endfunction()
 
 # A function to automate executables aditions
 function ( addBinary BINARY_NAME )
-  cmake_parse_arguments ( BINARY "IMGUI" "SOURCE" "SHADERS;SLANG_SHADERS;LIBS;TEXTURES;MODELS" ${ARGN} )
+  cmake_parse_arguments ( BINARY "IMGUI;LICENSE" "SOURCE" "SHADERS;SLANG_SHADERS;LIBS;TEXTURES;MODELS" ${ARGN} )
   if (DEFINED BINARY_SOURCE)
     add_executable ( ${BINARY_NAME} src/${BINARY_SOURCE}.cpp )
   endif()
@@ -134,29 +134,41 @@ function ( addBinary BINARY_NAME )
     )
   endif()
 
+  if(BINARY_LICENSE)
+    file(COPY ${CMAKE_SOURCE_DIR}/LICENSE DESTINATION ${CMAKE_BINARY_DIR}/${BINARY_NAME})
+  endif()
+
+
   if(DEFINED BINARY_SHADERS)
     set(SHADER_OUTPUT_DIR ${CMAKE_BINARY_DIR}/${BINARY_NAME}/shaders)
     set(ALL_SPV_FILES "")
-    foreach(SHADER_SRC ${BINARY_SHADERS})
+    set(EXPANDED_SHADERS "")
+
+    foreach(SHADER_PATTERN ${BINARY_SHADERS})
+      if(SHADER_PATTERN MATCHES "[*?]")
+        file(GLOB SHADER_FILES CONFIGURE_DEPENDS ${SHADER_PATTERN})
+        list(APPEND EXPANDED_SHADERS ${SHADER_FILES})
+      else()
+        list(APPEND EXPANDED_SHADERS ${SHADER_PATTERN})
+      endif()
+    endforeach()
+
+    foreach(SHADER_SRC ${EXPANDED_SHADERS})
       if(NOT IS_ABSOLUTE ${SHADER_SRC})
         set(SHADER_SRC ${CMAKE_CURRENT_SOURCE_DIR}/${SHADER_SRC})
       endif()
-      addGlslShader(${SHADER_SRC} ${SHADER_OUTPUT_DIR})
-      list(APPEND ALL_SPV_FILES ${SPV_FILE})
+      get_filename_component(EXT ${SHADER_SRC} EXT)
+      if(EXT STREQUAL ".slang")
+        addSlangShader(${SHADER_SRC} "${BINARY_SLANG_ENTRIES}" ${SHADER_OUTPUT_DIR})
+        list(APPEND ALL_SPV_FILES ${SPV_FILE})
+      else()
+        addGlslShader(${SHADER_SRC} ${SHADER_OUTPUT_DIR})
+        list(APPEND ALL_SPV_FILES ${SPV_FILE})
+      endif()
     endforeach()
 
     add_custom_target(shaders_${BINARY_NAME} DEPENDS ${ALL_SPV_FILES})
     add_dependencies(${BINARY_NAME} shaders_${BINARY_NAME})
-  endif()
-
-  if(DEFINED BINARY_SLANG_SHADERS)
-    set(SLANG_OUTPUT_DIR ${CMAKE_BINARY_DIR}/${BINARY_NAME}/shaders)
-    if(NOT DEFINED BINARY_SLANG_ENTRIES)
-      message(FATAL_ERROR "addBinary: SLANG_SHADERS nécessite SLANG_ENTRIES")
-    endif()
-    addSlangShader("${BINARY_SLANG_SHADERS}" "${BINARY_SLANG_ENTRIES}" ${SLANG_OUTPUT_DIR})
-    add_custom_target(slang_shaders_${BINARY_NAME} DEPENDS ${SPV_FILE})
-    add_dependencies(${BINARY_NAME} slang_shaders_${BINARY_NAME})
   endif()
 
   if (DEFINED BINARY_LIBS)
@@ -192,17 +204,21 @@ function ( addBinary BINARY_NAME )
   endif ()
 endfunction()
 
+
+# Scan the shader folder
+file(GLOB SHADER_SOURCES CONFIGURE_DEPENDS "shaders/*")
+
 # Adds the main binary
 
 addBinary (
   engine
   SOURCE Engine/main
 
-  SHADERS shaders/gradient.comp
-  SHADERS shaders/gradient_color.comp
-  SHADERS shaders/sky.comp
+  SHADERS ${SHADER_SOURCES}
+  SHADERS
   LIBS glfw fmt vk-bootstrap vulkan
   IMGUI
+  LICENSE
 )
 
 addBinary (

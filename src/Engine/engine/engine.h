@@ -3,7 +3,7 @@
 // Normal header
 
 // Current progress
-// 3 - Graphics Pipeline - Setting up the render pipeline
+// 3 - Graphics Pipeline - Doing PipelineBuilder functions
 
 #include "descriptors.h" // Required for public interface custom allocator
 #include "Common/Types.h"
@@ -18,7 +18,6 @@ struct FrameData {
   VkCommandPool   _commandPool;
   VkCommandBuffer _mainCommandBuffer;
   VkSemaphore     _swapchainSemaphore;
-  VkSemaphore     _renderSemaphore;
   VkFence         _renderFence;
   DeletionQueue   _deletionQueue;
 };
@@ -68,11 +67,15 @@ class Engine {
 
     FrameData&                getCurrentFrame() { return _frames[_frameNumber % FRAME_OVERLAP]; };
 
+    // Sync
+    std::vector<VkSemaphore>  _renderSemaphores; // It's size should be the number of swapchain images
+
     VkQueue                   _graphicsQueue;
     uint32_t                  _graphicsQueueFamily;
 
     // Deletion queue
     DeletionQueue             _mainDeletionQueue;
+    DeletionQueue             _syncDeletionQueue;
     VmaAllocator              _allocator;
 
     // Draw resources
@@ -204,9 +207,15 @@ constexpr bool bUseValidationLayers = true;
 
 void Engine::init() {
   #ifdef DEBUG
+  std::ifstream infile("LICENSE");
   fmt::println("[Engine:Init] Initializing the engine...");
   fmt::println("[Engine:Info] Current engine version {}", BUILD_ID);
   fmt::println("[Engine:Info] Compiled on {} at {}", __DATE__ ,__TIME__);
+  if (infile.good()) {
+    std::string sLine;
+    std::getline(infile, sLine);
+    fmt::println("[Engine:Info] Current Licence : {}", sLine);
+  }
   #endif
 
   glfwInit();
@@ -241,12 +250,11 @@ void Engine::cleanup() {
     // Wait for the GPU to stop working
     vkDeviceWaitIdle(_device);
 
+    _syncDeletionQueue.flush();
+
     for (int i = 0; i < FRAME_OVERLAP; i++) {
       vkDestroyCommandPool(_device, _frames[i]._commandPool, nullptr);
-      // Destroy sync objects
-      vkDestroyFence(_device, _frames[i]._renderFence, nullptr);
-      vkDestroySemaphore(_device, _frames[i]._renderSemaphore, nullptr);
-      vkDestroySemaphore(_device, _frames[i]._swapchainSemaphore, nullptr);
+      // Sync objects
 
       // Uses the deletion queue to clear ressources
       _frames[i]._deletionQueue.flush();
@@ -301,6 +309,8 @@ void Engine::draw() {
 	// Request image from the swapchain
 	uint32_t swapchainImageIndex;
 	VkResult aquireResult {vkAcquireNextImageKHR(_device, _swapchain, UINT64_MAX, getCurrentFrame()._swapchainSemaphore, nullptr, &swapchainImageIndex)};
+
+	VkSemaphore renderSemaphore = _renderSemaphores[swapchainImageIndex];
 
 	if (aquireResult == VK_SUBOPTIMAL_KHR || aquireResult == VK_ERROR_OUT_OF_DATE_KHR) {
 	  // Recreate swapchain
@@ -388,7 +398,7 @@ void Engine::draw() {
 	VkCommandBufferSubmitInfo cmdinfo = vkinit::commandBufferSubmitInfo(cmd);
 
 	VkSemaphoreSubmitInfo waitInfo = vkinit::semaphoreSubmitInfo(VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR, getCurrentFrame()._swapchainSemaphore);
-	VkSemaphoreSubmitInfo signalInfo = vkinit::semaphoreSubmitInfo(VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT, getCurrentFrame()._renderSemaphore);
+	VkSemaphoreSubmitInfo signalInfo = vkinit::semaphoreSubmitInfo(VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT, renderSemaphore);
 
 	VkSubmitInfo2 submit = vkinit::submitInfo(&cmdinfo, &signalInfo, &waitInfo);
 
@@ -400,7 +410,7 @@ void Engine::draw() {
 	presentInfo.pSwapchains = &_swapchain;
 	presentInfo.swapchainCount = 1;
 
-	presentInfo.pWaitSemaphores = &getCurrentFrame()._renderSemaphore;
+	presentInfo.pWaitSemaphores = &renderSemaphore;
 	presentInfo.waitSemaphoreCount = 1;
 
 	presentInfo.pImageIndices = &swapchainImageIndex;
@@ -703,15 +713,32 @@ void Engine::initSyncStructures() {
   fmt::println("[Engine:Init] Creating sync structures...");
   #endif
 
-  VkFenceCreateInfo fenceCreateInfo = vkinit::fenceCreateInfo(VK_FENCE_CREATE_SIGNALED_BIT);
+  // Render semaphores, depends on swapchain
+  _renderSemaphores.resize(_swapchainImages.size());
   VkSemaphoreCreateInfo semaphoreCreateInfo = vkinit::semaphoreCreateInfo();
+
+  for (size_t i = 0; i < _renderSemaphores.size(); ++i) {
+    VK_CHECK(vkCreateSemaphore(_device, &semaphoreCreateInfo, nullptr, &_renderSemaphores[i]));
+
+    _syncDeletionQueue.pushFunction([this, i]() {
+      vkDestroySemaphore(_device, _renderSemaphores[i], nullptr);
+    });
+  }
+
+  // Now, other sync objects, that depends on FRAME_OVERLAP
+  VkFenceCreateInfo fenceCreateInfo = vkinit::fenceCreateInfo(VK_FENCE_CREATE_SIGNALED_BIT);
 
   for (int i = 0; i < FRAME_OVERLAP; i++) {
     VK_CHECK(vkCreateFence(_device, &fenceCreateInfo, nullptr, &_frames[i]._renderFence));
 
-		VK_CHECK(vkCreateSemaphore(_device, &semaphoreCreateInfo, nullptr, &_frames[i]._swapchainSemaphore));
-		VK_CHECK(vkCreateSemaphore(_device, &semaphoreCreateInfo, nullptr, &_frames[i]._renderSemaphore));
-	}
+    VK_CHECK(vkCreateSemaphore(_device, &semaphoreCreateInfo, nullptr, &_frames[i]._swapchainSemaphore));
+
+    _syncDeletionQueue.pushFunction([this, i]() {
+      vkDestroyFence(_device, _frames[i]._renderFence, nullptr);
+      vkDestroySemaphore(_device, _frames[i]._swapchainSemaphore, nullptr);
+    });
+  }
+
 
   // Immediate sync objects
   VK_CHECK(
@@ -723,7 +750,7 @@ void Engine::initSyncStructures() {
     );
   );
 
-  _mainDeletionQueue.pushFunction([this]() {
+  _syncDeletionQueue.pushFunction([this]() {
     vkDestroyFence(
       _device,
       _immFence,
@@ -1331,7 +1358,11 @@ void Engine::resizeSwapchain() {
   _windowExtent.width = w;
   _windowExtent.height = h;
 
+
+  _syncDeletionQueue.flush();
   createSwapchain(_windowExtent.width, _windowExtent.height);
+
+  initSyncStructures();
 
   _requestResize = false;
 
