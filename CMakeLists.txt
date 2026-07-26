@@ -57,7 +57,7 @@ function(addGlslShader SOURCE OUTPUT_DIR)
     COMMAND ${CMAKE_COMMAND} -E make_directory ${OUTPUT_DIR}
     COMMAND glslang::validator
       -V
-      --target-env vulkan1.3 # Change if needed
+      --target-env vulkan1.4 # Change if needed
       -o ${SPV_FILE}
       ${SOURCE}
     DEPENDS ${SOURCE}
@@ -76,7 +76,7 @@ function(addSlangShader SOURCES ENTRY_POINTS OUTPUT_DIR)
     COMMAND ${SLANGC_EXECUTABLE}
       ${SOURCES}
       -target spirv
-      -profile spirv_1_4+spvRayQueryKHR # Change if needed
+      -profile spirv_1_6+spvRayQueryKHR # Change if needed
       -emit-spirv-directly
       -fvk-use-entrypoint-name
       ${ENTRY_POINTS}

@@ -103,6 +103,10 @@ class Engine {
     std::vector<ComputeEffect> backgroundEffects;
     int                       currentBackgroundEffect{0}; // Already initialized
 
+    // Triangle Pipeline
+    VkPipelineLayout          _trianglePipelineLayout;
+    VkPipeline                _trianglePipeline;
+
 
     void init();
 
@@ -125,6 +129,7 @@ class Engine {
     void initSyncStructures();
     void initDescriptors();
     void initPipelines();
+    void initTrianglePipeline();
     void initBackgroundPipelines();
     void initImgui();
 
