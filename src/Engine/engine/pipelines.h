@@ -28,6 +28,7 @@ class PipelineBuilder {
     VkPipelineLayout                                _pipelineLayout;
     VkPipelineDepthStencilStateCreateInfo           _depthStencil;
     VkPipelineRenderingCreateInfo                   _renderInfo;
+    VkFormat                                        _colorAttachmentFormat;
 
     PipelineBuilder() { clear(); }
 
@@ -328,6 +329,15 @@ void PipelineBuilder::disableBlending() {
   _colorBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
   // No blending
   _colorBlendAttachment.blendEnable = VK_FALSE;
+}
+
+void PipelineBuilder::setColorAttachmentFormat(
+  VkFormat format
+) {
+  _colorAttachmentFormat = format;
+  // connect the format to the renderInfo  structure
+  _renderInfo.colorAttachmentCount = 1;
+  _renderInfo.pColorAttachmentFormats = &_colorAttachmentFormat;
 }
 
 void PipelineBuilder::setDepthFormat(

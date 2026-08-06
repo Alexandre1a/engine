@@ -840,6 +840,7 @@ void Engine::initPipelines() {
   fmt::println("[Engine:Init] Initializing pipelines...");
   #endif
   initBackgroundPipelines();
+  initTrianglePipeline();
 
   #ifdef DEBUG
   fmt::println("[Engine:Init] Pipelines initialized !");
@@ -997,6 +998,87 @@ void Engine::initBackgroundPipelines() {
 
   #ifdef DEBUG
   fmt::println("[Engine:Init] Compute pipelines initalized !");
+  #endif
+}
+
+void Engine::initTrianglePipeline() {
+  #ifdef DEBUG
+  fmt::println("[Engine:Init] Initializing triangle pipeline...");
+  #endif
+  // Create the shader
+  VkShaderModule triangleFragShader;
+  if(!vkutil::loadShaderModule("shaders/colored_triangle_fragment.spv", _device, &triangleFragShader)) {
+    fmt::println("[Engine:Error] Failed to load the triangle fragment shader !");
+  } else {
+    fmt::println("[Engine:Info] Successfully loaded the triangle fragment shader !");
+  }
+
+  VkShaderModule triangleVertShader;
+  if(!vkutil::loadShaderModule("shaders/colored_triangle_vertices.spv", _device, &triangleVertShader)) {
+    fmt::println("[Engine:Error] Failed to load the triangle vertex shader !");
+  } else {
+    fmt::println("[Engine:Info] Successfully loaded the triangle vertex shader !");
+  }
+
+  // Build the pipeline with the helper functions
+  // Build the pipeline layout that controls the inputs/outputs of the shader
+	// We are not using descriptor sets or other systems yet, so no need to use anything other than empty default
+	// This is because we don't have push constants or descriptor bindings
+  VkPipelineLayoutCreateInfo pipelineLayoutInfo = vkinit::pipelineLayoutCreateInfo();
+	VK_CHECK(
+	  vkCreatePipelineLayout(
+	    _device,
+			&pipelineLayoutInfo,
+			nullptr,
+			&_trianglePipelineLayout
+		)
+	);
+
+	PipelineBuilder pipelineBuilder;
+	pipelineBuilder._pipelineLayout = _trianglePipelineLayout;
+	// Connect both the vertex and fragment shader together
+	// Todo : Handle the case where they are both in the same VkShaderModule,
+	// with slang shaders for example
+	pipelineBuilder.setShaders(triangleVertShader, triangleFragShader);
+	// Draw triangles
+	// Can also draw "wireframe"
+	pipelineBuilder.setInputTopology(VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST);
+	// Fill those triangles.
+	// For wireframe, don't
+	pipelineBuilder.setPolygonMode(VK_POLYGON_MODE_FILL);
+	// No backface culling atm
+	// Enable it for optimization, but beware of clockwise/anticlockwise coordinates
+	// Also, Vulkan uses -Y, so take note
+	pipelineBuilder.setCullMode(VK_CULL_MODE_NONE, VK_FRONT_FACE_CLOCKWISE);
+	// No multisampling,
+	// used for a more "retro" look,
+	// and more performance
+	// also useless because it's a single triangle
+	pipelineBuilder.setMultisamplingNone();
+	// No blending
+	pipelineBuilder.disableBlending();
+	// No depth testing,
+	// 'cause no depth buffer nor 3D triangle
+	pipelineBuilder.disableDepthtest();
+
+	// Connect the image format we will draw into, from draw image
+	pipelineBuilder.setColorAttachmentFormat(_drawImage.imageFormat);
+	pipelineBuilder.setDepthFormat(VK_FORMAT_UNDEFINED);
+
+	// Finally build the pipeline
+	_trianglePipeline = pipelineBuilder.buildPipeline(_device);
+
+	// clean structures
+	vkDestroyShaderModule(_device, triangleFragShader, nullptr);
+	vkDestroyShaderModule(_device, triangleVertShader, nullptr);
+
+	_mainDeletionQueue.pushFunction([this]() {
+		vkDestroyPipelineLayout(_device, _trianglePipelineLayout, nullptr);
+		vkDestroyPipeline(_device, _trianglePipeline, nullptr);
+	});
+
+  #ifdef DEBUG
+  fmt::println("[Engine:Init] Triangle pipeline initalized !");
   #endif
 }
 
