@@ -1,3 +1,9 @@
+/*
+Copyright Alexandre Delcamp-Enache, 2026
+Based on vkguide.dev
+See engine.h for extensive documentation
+Also, checkout the roadmap
+*/
 #define ENGINE_IMPL
 #include "engine/engine.h"
 
