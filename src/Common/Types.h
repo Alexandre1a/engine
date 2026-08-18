@@ -74,6 +74,35 @@ struct AllocatedImage {
   VkFormat      imageFormat;
 };
 
+struct AllocatedBuffer {
+  VkBuffer          buffer;
+  VmaAllocation     allocation;
+  VmaAllocationInfo info;
+};
+
+struct Vertex {
+  alignas(16) glm::vec3 position;
+  float uv_x;
+  alignas(16) glm::vec3 normal;
+  float uv_y;
+  glm::vec4 color;
+};
+
+// Holds the ressouces required for a mesh
+struct GPUMeshBuffers {
+  AllocatedBuffer indexBuffer;
+  AllocatedBuffer vertexBuffer;
+  VkDeviceAddress vertexBufferAddress;
+};
+
+struct GPUDrawPushConstants {
+  glm::mat4       worldMatrix;
+  VkDeviceAddress vertexBuffer;
+};
+
+// "Global" ? (I hope so) logger
+Logger logger;
+
 
 #endif
 

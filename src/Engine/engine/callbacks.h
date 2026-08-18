@@ -17,7 +17,7 @@ class Callback {
 
 void Callback::keyboardCallback(GLFWwindow* window, int key, int scancode, int action, int mods) {
   #ifdef DEBUG
-  fmt::println("[Engine:Info] Key pressed, key {}", key);
+  logger.logRAM(LogModule::GLFW, LogLevel::EINFO, "Key pressed, key {}", key);
   #endif
 }
 
