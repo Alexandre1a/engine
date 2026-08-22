@@ -208,6 +208,8 @@ endfunction()
 
 # Scan the shader folder
 file(GLOB SHADER_SOURCES CONFIGURE_DEPENDS "shaders/*")
+# Scan the include folder
+
 
 # Adds the main binary
 
