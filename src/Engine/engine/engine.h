@@ -44,6 +44,8 @@ constexpr uint32_t FRAME_OVERLAP = 2;
 class Engine {
   public:
     //========== Class Members ==========
+    // Config
+    int         _gpuIndex       {0}; // Unitialized
     bool        _isInitialized  { false };
     int         _frameNumber    { 0 };
     VkExtent2D  _windowExtent;
@@ -128,6 +130,9 @@ class Engine {
     GPUMeshBuffers            rectangle;
 
 
+    void parseConfig(
+      int gpuIndex = 0
+    );
 
     void init();
 
@@ -140,6 +145,9 @@ class Engine {
     void immediateSubmit(
       std::function <void(VkCommandBuffer cmd)>&& function
     );
+
+    // Public functions (for CLI args)
+    void getAvailableGPU();
 
   private:
     using enum LogModule;
@@ -266,6 +274,13 @@ constexpr bool bUseValidationLayers = false;
 //=== Main Functions ===
 //======================
 
+void Engine::parseConfig(
+  int gpuIndex
+) {
+  _gpuIndex = gpuIndex;
+}
+
+
 void Engine::init() {
   #ifdef DEBUG
   std::ifstream infile("LICENSE");
@@ -352,7 +367,7 @@ void Engine::cleanup() {
     glfwTerminate();
   }
 
-  _logger.logDisk("=========================================================================");
+  _logger.logSeparator();
 
   #ifdef DEBUG
   _logger.logConsole(CLEANUP, EINFO, "Engine cleaned up !");
@@ -616,27 +631,118 @@ void Engine::initVulkan() {
     .bufferDeviceAddress  = true
   };
 
-  // Use vkBootstrap to select the GPU
-  vkb::PhysicalDeviceSelector selector { vkbInst };
-  vkb::PhysicalDevice physicalDevice = selector
-    .set_minimum_version(1, 3)
-    .set_required_features_13(features13)
-    .set_required_features_12(features12)
-    .set_surface(_surface)
-    .select()
-    .value();
+  if(_gpuIndex < 0) {
+    // No overwrite, use VKB
 
-  vkb::DeviceBuilder  deviceBuilder { physicalDevice };
 
-  _logger.logAll(ENGINE, EINFO, "Device {}", physicalDevice.name);
+    // Use vkBootstrap to select the GPU
+    vkb::PhysicalDeviceSelector selector { vkbInst };
+    vkb::PhysicalDevice physicalDevice = selector
+      .set_minimum_version(1, 3)
+      .set_required_features_13(features13)
+      .set_required_features_12(features12)
+      .set_surface(_surface)
+      .select()
+      .value();
 
-  vkb::Device           vkbDevice     { deviceBuilder.build().value() };
+    vkb::DeviceBuilder  deviceBuilder { physicalDevice };
 
-  _device               = { vkbDevice.device };
-  _choosenGPU           = { physicalDevice.physical_device };
+    _logger.logAll(ENGINE, EINFO, "Device {}", physicalDevice.name);
 
-  _graphicsQueue        = { vkbDevice.get_queue(vkb::QueueType::graphics).value() };
-  _graphicsQueueFamily  = { vkbDevice.get_queue_index(vkb::QueueType::graphics).value() };
+    vkb::Device           vkbDevice     { deviceBuilder.build().value() };
+
+    _device               = { vkbDevice.device };
+    _choosenGPU           = { physicalDevice.physical_device };
+
+    _graphicsQueue        = { vkbDevice.get_queue(vkb::QueueType::graphics).value() };
+    _graphicsQueueFamily  = { vkbDevice.get_queue_index(vkb::QueueType::graphics).value() };
+
+  } else {
+    // Overwrite, select GPU by hand
+    #ifdef DEBUG
+    _logger.logAll(ENGINE, EINFO, "Manual GPU selection, choose {}", _gpuIndex);
+    #endif
+
+    uint32_t deviceCount = 0;
+    vkEnumeratePhysicalDevices(_instance, &deviceCount, nullptr);
+
+    if (deviceCount == 0) {
+      throw std::runtime_error("[Engine:Error] No Vulkan GPU found !");
+    }
+
+    std::vector<VkPhysicalDevice> devices(deviceCount);
+    vkEnumeratePhysicalDevices(_instance, &deviceCount, devices.data());
+
+    if (_gpuIndex >= deviceCount) {
+      throw std::runtime_error(
+        "[Engine:Error] GPU index "
+        + std::to_string(_gpuIndex)
+        + " out of bounds !("
+        + std::to_string(deviceCount)
+        + " available GPUs)"
+      );
+    }
+
+    _choosenGPU = devices[_gpuIndex];
+
+    VkPhysicalDeviceProperties props{};
+    vkGetPhysicalDeviceProperties(_choosenGPU, &props);
+    _logger.logAll(ENGINE, EINFO, "Device {}", props.deviceName);
+
+    // Now, find queues by hand
+    uint32_t queueFamilyCount = 0;
+    vkGetPhysicalDeviceQueueFamilyProperties(_choosenGPU, &queueFamilyCount, nullptr);
+
+    std::vector<VkQueueFamilyProperties> queueFamilies(queueFamilyCount);
+    vkGetPhysicalDeviceQueueFamilyProperties(_choosenGPU, &queueFamilyCount, queueFamilies.data());
+
+    std::optional<uint32_t> queueFamily;
+    for (uint32_t i = 0; i < queueFamilyCount; ++i) {
+      VkBool32 presentSupport = VK_FALSE;
+      vkGetPhysicalDeviceSurfaceSupportKHR(_choosenGPU, i, _surface, &presentSupport);
+
+      if ((queueFamilies[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) && presentSupport) {
+        queueFamily = i;
+        break;
+      }
+    }
+
+    if (!queueFamily.has_value()) {
+      throw std::runtime_error("[Engine:Error] No graphics queue compatible with the surface on the selected GPU !");
+    }
+
+    _graphicsQueueFamily = queueFamily.value();
+
+
+    // 3. Créer le device logique
+    float queuePriority = 1.0f;
+    VkDeviceQueueCreateInfo queueCreateInfo{};
+    queueCreateInfo.sType            = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+    queueCreateInfo.queueFamilyIndex = _graphicsQueueFamily;
+    queueCreateInfo.queueCount       = 1;
+    queueCreateInfo.pQueuePriorities = &queuePriority;
+
+
+    features13.pNext = &features12;
+
+    std::vector<const char*> deviceExtensions = {
+      VK_KHR_SWAPCHAIN_EXTENSION_NAME
+    };
+
+    VkDeviceCreateInfo deviceCreateInfo{};
+    deviceCreateInfo.sType                   = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+    deviceCreateInfo.pNext                   = &features13;
+    deviceCreateInfo.queueCreateInfoCount    = 1;
+    deviceCreateInfo.pQueueCreateInfos       = &queueCreateInfo;
+    deviceCreateInfo.enabledExtensionCount   = static_cast<uint32_t>(deviceExtensions.size());
+    deviceCreateInfo.ppEnabledExtensionNames = deviceExtensions.data();
+
+    if (vkCreateDevice(_choosenGPU, &deviceCreateInfo, nullptr, &_device) != VK_SUCCESS) {
+      throw std::runtime_error("[Engine:Error] Failed to create Vulkan device !");
+    }
+
+    vkGetDeviceQueue(_device, _graphicsQueueFamily, 0, &_graphicsQueue);
+  }
 
   VmaAllocatorCreateInfo  allocatorInfo = {};
   allocatorInfo.physicalDevice          = _choosenGPU;
@@ -2067,7 +2173,50 @@ void Engine::resizeRenderImage(uint32_t width, uint32_t height) {
   #endif
 }
 
+void Engine::getAvailableGPU() {
+  // Creates a temporary Vulkan Instance
+  // Largely copied from initVulkan function
+  #ifdef DEBUG
+  _logger.logDisk(ENGINE, EINFO, "Listing available GPUs...");
+  #endif
+  vkb::InstanceBuilder builder;
+  // Create a minimal instance
+  auto instRet = builder.set_app_name("Engine")
+    .request_validation_layers(false)
+    .use_default_debug_messenger()
+    .require_api_version(1, 3, 0)
+    .build();
 
+  vkb::Instance vkbInst = instRet.value();
+
+  VkInstance instance = vkbInst.instance;
+
+  // Get GPUs
+  uint32_t deviceCount {0};
+
+  vkEnumeratePhysicalDevices(instance, &deviceCount, nullptr);
+  // Juicy vector, to interate upon
+  std::vector<VkPhysicalDevice> devices(deviceCount);
+  vkEnumeratePhysicalDevices(instance, &deviceCount, devices.data());
+
+  _logger.logAll(ENGINE, EINFO, "Found {} devices !", deviceCount);
+  // Now, loop !
+  for(
+    uint32_t i = 0;
+    i < devices.size();
+    ++i
+  ) {
+    // Get properties
+    VkPhysicalDeviceProperties2 deviceProperties{
+      .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2
+    };
+    vkGetPhysicalDeviceProperties2(
+      devices[i],
+      &deviceProperties
+    );
+    _logger.logAll(ENGINE, EINFO, "GPU {}:\n{}", i, deviceProperties.properties.deviceName);
+  }
+}
 
 #endif
 #endif

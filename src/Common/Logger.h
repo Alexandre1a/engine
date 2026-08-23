@@ -86,7 +86,11 @@ class Logger {
       Args&&... args
     ); // Logs to console and file, in cases of crashes or errors
 
+
+    // Utils functions
     void merge(std::string_view source); // Merges a source dumped logs into this
+
+    void logSeparator();
 
     void clear();
 
@@ -299,6 +303,10 @@ void Logger::merge(std::string_view source) {
   This allows to add arbitrary strings into the logs
   */
   logBuffer += source;
+}
+
+void Logger::logSeparator() {
+    logDisk("=========================================================================");
 }
 
 void Logger::clear() {

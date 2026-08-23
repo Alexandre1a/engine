@@ -7,18 +7,82 @@ Also, checkout the roadmap
 #define ENGINE_IMPL
 #include "engine/engine.h"
 
+#include "CLI/CLI.hpp"
+
+class ArgHandler {
+  public:
+    CLI::App* _run;
+    // All options
+    bool  _listGPU  {false};
+    int   _gpuIndex {0};
+
+    void buildArgs() {
+      // Setup
+      // Subcommands
+      _run = _app.add_subcommand("run", "Starts the Engine");
+
+      // Main options/flags
+      _app.add_flag("--list-gpu",  _listGPU, "Lists available Graphics cards, useful for debugging");
+
+      // Subcommand options/flags
+      // Run
+      _run->add_option("--gpu, -g", _gpuIndex, "Manually select a GPU");
+    }
+
+    int dispatch(int argc, char* argv[]) {
+      CLI11_PARSE(_app, argc, argv);
+
+      return 0;
+    }
+
+    void printHelp() {
+      fmt::println("{}", _app.help());
+    }
+
+
+  private:
+  CLI::App _app;
+};
+
 
 int main(int argc, char* argv[]) {
+  // Classes we need
   Engine engine;
+  ArgHandler handler;
 
   // Exemple of overwriting a class value
   //engine._windowExtent = { 67, 67 };
 
-  engine.init();
+  handler.buildArgs();
 
-  engine.run();
+  if (argc == 1) {
+    handler.printHelp();
+    return 0;
+  }
 
-  engine.cleanup();
+  // Checks for -h flag
+  int result = handler.dispatch(argc, argv);
+  if(result != 0) return result;
+
+  if (handler._run->parsed() &&
+    handler._run->get_help_ptr()->as<bool>()) {
+    return 0;
+  }
+
+  if(handler._listGPU) {
+    engine.getAvailableGPU();
+    return 0;
+  }
+
+  if(handler._run->parsed()){
+    engine.parseConfig(handler._gpuIndex);
+
+    engine.init();
+
+    engine.run();
+
+    engine.cleanup();
+  }
 
   return 0;
 }

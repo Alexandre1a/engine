@@ -31,6 +31,9 @@ find_program (GLSLANG_VALIDATOR "glslangValidator" HINTS $ENV{VULKAN_SDK}/bin RE
 set_property (TARGET glslang::validator PROPERTY IMPORTED_LOCATION "${GLSLANG_VALIDATOR}")
 find_program(SLANGC_EXECUTABLE slangc HINTS $ENV{VULKAN_SDK}/bin REQUIRED)
 
+# CL11
+add_subdirectory(include/CLI11)
+
 # fastgltf because it's not in nixpkgs
 
 FetchContent_Declare(
@@ -91,7 +94,7 @@ endfunction()
 
 # A function to automate executables aditions
 function ( addBinary BINARY_NAME )
-  cmake_parse_arguments ( BINARY "IMGUI;LICENSE" "SOURCE" "SHADERS;SLANG_SHADERS;LIBS;TEXTURES;MODELS" ${ARGN} )
+  cmake_parse_arguments ( BINARY "IMGUI;LICENSE;GLOB_INCLUDE" "SOURCE" "SHADERS;SLANG_SHADERS;LIBS;TEXTURES;MODELS" ${ARGN} )
   if (DEFINED BINARY_SOURCE)
     add_executable ( ${BINARY_NAME} src/${BINARY_SOURCE}.cpp )
   endif()
@@ -118,20 +121,21 @@ function ( addBinary BINARY_NAME )
   )
   if(BINARY_IMGUI)
     target_include_directories(${BINARY_NAME} PRIVATE
-      ${CMAKE_SOURCE_DIR}/src/imgui
-      ${CMAKE_SOURCE_DIR}/src/imgui/backends
+      ${CMAKE_SOURCE_DIR}/include/imgui
+      ${CMAKE_SOURCE_DIR}/include/imgui/backends
     )
+
     target_sources(${BINARY_NAME} PRIVATE
-      ${CMAKE_SOURCE_DIR}/src/imgui/imgui.cpp
+      ${CMAKE_SOURCE_DIR}/include/imgui/imgui.cpp
 
-      ${CMAKE_SOURCE_DIR}/src/imgui/imgui_draw.cpp
-      ${CMAKE_SOURCE_DIR}/src/imgui/imgui_tables.cpp
-      ${CMAKE_SOURCE_DIR}/src/imgui/imgui_widgets.cpp
-      ${CMAKE_SOURCE_DIR}/src/imgui/imgui_demo.cpp
-      #${CMAKE_SOURCE_DIR}/src/imgui/imgui_memory_editor.h
+      ${CMAKE_SOURCE_DIR}/include/imgui/imgui_draw.cpp
+      ${CMAKE_SOURCE_DIR}/include/imgui/imgui_tables.cpp
+      ${CMAKE_SOURCE_DIR}/include/imgui/imgui_widgets.cpp
+      ${CMAKE_SOURCE_DIR}/include/imgui/imgui_demo.cpp
+      #${CMAKE_SOURCE_DIR}/include/imgui/imgui_memory_editor.h
 
-      ${CMAKE_SOURCE_DIR}/src/imgui/backends/imgui_impl_glfw.cpp
-      ${CMAKE_SOURCE_DIR}/src/imgui/backends/imgui_impl_vulkan.cpp
+      ${CMAKE_SOURCE_DIR}/include/imgui/backends/imgui_impl_glfw.cpp
+      ${CMAKE_SOURCE_DIR}/include/imgui/backends/imgui_impl_vulkan.cpp
     )
   endif()
 
@@ -219,7 +223,7 @@ addBinary (
 
   SHADERS ${SHADER_SOURCES}
   SHADERS
-  LIBS glfw fmt vk-bootstrap vulkan
+  LIBS glfw fmt vk-bootstrap vulkan CLI11::CLI11
   IMGUI
   LICENSE
 )

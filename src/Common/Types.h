@@ -100,6 +100,11 @@ struct GPUDrawPushConstants {
   VkDeviceAddress vertexBuffer;
 };
 
+// Engine config
+struct EngineConfig {
+  int gpuIndex;
+};
+
 // "Global" ? (I hope so) logger
 Logger logger;
 
