@@ -45,7 +45,7 @@ class Engine {
   public:
     //========== Class Members ==========
     // Config
-    int         _gpuIndex       {0}; // Unitialized
+    int         _gpuIndex       {-1}; // Unitialized
     bool        _isInitialized  { false };
     int         _frameNumber    { 0 };
     VkExtent2D  _windowExtent;
@@ -129,9 +129,13 @@ class Engine {
     VkPipeline                _meshPipeline;
     GPUMeshBuffers            rectangle;
 
+    // Model
+    std::string               _modelPath { "models/default.gltf" };
+
 
     void parseConfig(
-      int gpuIndex = 0
+      int gpuIndex,
+      std::string modelPath
     );
 
     void init();
@@ -275,9 +279,17 @@ constexpr bool bUseValidationLayers = false;
 //======================
 
 void Engine::parseConfig(
-  int gpuIndex
+  int gpuIndex,
+  std::string modelPath
 ) {
   _gpuIndex = gpuIndex;
+
+  if(!modelPath.size() == 0) {
+    #ifdef DEBUG
+    _logger.logAll(ENGINE, EINFO, "Model overwrite, using {}", modelPath);
+    #endif
+    _modelPath = modelPath;
+  }
 }
 
 
@@ -544,7 +556,8 @@ void Engine::run() {
     // Pipeline change monitor
     int currentID = currentBackgroundEffect;
     if (prevID != currentID) {
-      _logger.logRAM(ENGINE, EINFO, "Background shader changed");
+      //_logger.logRAM(ENGINE, EINFO, "Background shader changed");
+      _logger.logFatal(ENGINE, "Background shader changed !");
     }
     prevID = currentID;
 
@@ -575,7 +588,7 @@ void Engine::run() {
   }
   #ifdef DEBUG
   // Not an error but logs to required targets
-  _logger.logError(ENGINE, EINFO, "Engine has finished running after {} seconds!", timer.endTimer());
+  _logger.logImportant(ENGINE, EINFO, "Engine has finished running after {} seconds!", timer.endTimer());
   #endif
 }
 

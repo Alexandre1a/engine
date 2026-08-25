@@ -1,0 +1,633 @@
+{
+  "date": "2026-08-25T23:21:08.955192774+02:00",
+  "data": {
+    "/home/alex/Developer/Code/Vulkan-Git/include/CLI11/book/CMakeLists.txt": [
+      {
+        "label": "book_sources",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/book/CMakeLists.txt"
+      }
+    ],
+    "/home/alex/Developer/Code/Vulkan-Git/include/CLI11/fuzz/CMakeLists.txt": [
+      {
+        "label": "CLI11_FUZZ_ARTIFACT_PATH",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/fuzz/CMakeLists.txt"
+      },
+      {
+        "label": "CLI11_FUZZ_TIME_APP",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/fuzz/CMakeLists.txt"
+      },
+      {
+        "label": "CLI11_FUZZ_TIME_FILE",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/fuzz/CMakeLists.txt"
+      }
+    ],
+    "/home/alex/Developer/Code/Vulkan-Git/include/CLI11/single-include/CMakeLists.txt": [
+      {
+        "label": "Python::Interpreter",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package from: Python"
+      },
+      {
+        "label": "Python_LIBRARIES",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: Python"
+      },
+      {
+        "label": "Python_INCLUDE_DIRS",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: Python"
+      }
+    ],
+    "/home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt": [
+      {
+        "label": "VERSION_REGEX",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "Doxygen_LIBRARIES",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: Doxygen"
+      },
+      {
+        "label": "Doxygen_INCLUDE_DIRS",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: Doxygen"
+      },
+      {
+        "label": "BUILD_TESTING",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "docs_EXIST",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "docs_EXIST",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "examples_EXIST",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "examples_EXIST",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CLI11_WARNINGS_AS_ERRORS",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CLI11_SINGLE_FILE",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CLI11_PRECOMPILED",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CLI11_MODULES",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CMAKE_CXX_STANDARD",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CMAKE_CXX_EXTENSIONS",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CMAKE_CXX_STANDARD_REQUIRED",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CMAKE_CXX_STANDARD_LIBRARIES_INIT",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CMAKE_CXX_STANDARD_LIBRARIES",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CLI11_headerLoc",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CLI11_headers",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CLI11_impl_headers",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CLI11_library_headers",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CMAKE_CUDA_FLAGS",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt\n\nPrint out warning and error numbers"
+      },
+      {
+        "label": "CPACK_PACKAGE_VENDOR",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CPACK_PACKAGE_CONTACT",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CPACK_PACKAGE_VERSION_MAJOR",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CPACK_PACKAGE_VERSION_MINOR",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt\n\nAutomatic in CMake 3.12+"
+      },
+      {
+        "label": "CPACK_PACKAGE_VERSION_PATCH",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt\n\nAutomatic in CMake 3.12+"
+      },
+      {
+        "label": "CPACK_PACKAGE_DESCRIPTION_SUMMARY",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt\n\nAutomatic in CMake 3.12+"
+      },
+      {
+        "label": "CPACK_RESOURCE_FILE_LICENSE",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CPACK_RESOURCE_FILE_README",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CPACK_PACKAGE_DESCRIPTION_FILE",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CPACK_SOURCE_GENERATOR",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CPACK_SOURCE_IGNORE_FILES",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt\n\nCPack collects *everything* except what's listed here."
+      },
+      {
+        "label": "CPACK_DEBIAN_PACKAGE_ARCHITECTURE",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CPACK_DEBIAN_COMPRESSION_TYPE",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      },
+      {
+        "label": "CPACK_DEBIAN_PACKAGE_NAME",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/CMakeLists.txt"
+      }
+    ],
+    "/home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt": [
+      {
+        "label": "add_dependent_application_definitions",
+        "kind": 3,
+        "detail": "Function",
+        "documentation": "defined function\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt"
+      },
+      {
+        "label": "add_sanitizers",
+        "kind": 3,
+        "detail": "Function",
+        "documentation": "defined macro\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt"
+      },
+      {
+        "label": "add_catch_test",
+        "kind": 3,
+        "detail": "Function",
+        "documentation": "defined macro\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt\n\nTarget must already exist"
+      },
+      {
+        "label": "Sanitizers_LIBRARIES",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: Sanitizers"
+      },
+      {
+        "label": "Sanitizers_INCLUDE_DIRS",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: Sanitizers"
+      },
+      {
+        "label": "CLI11_BOOST",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt\n\nAdd boost to test boost::optional (currently explicitly requested)\""
+      },
+      {
+        "label": "Boost_LIBRARIES",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: Boost"
+      },
+      {
+        "label": "Boost_INCLUDE_DIRS",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: Boost"
+      },
+      {
+        "label": "Boost_LIBRARIES",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: Boost"
+      },
+      {
+        "label": "Boost_INCLUDE_DIRS",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: Boost"
+      },
+      {
+        "label": "boost-optional-def",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt"
+      },
+      {
+        "label": "CLI11_TESTS",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt"
+      },
+      {
+        "label": "CLI11_MULTIONLY_TESTS",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt"
+      },
+      {
+        "label": "Catch2_LIBRARIES",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: Catch2"
+      },
+      {
+        "label": "Catch2_INCLUDE_DIRS",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: Catch2"
+      },
+      {
+        "label": "catch2_url",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt"
+      },
+      {
+        "label": "catch2_header",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt"
+      },
+      {
+        "label": "catch2_hash",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt"
+      },
+      {
+        "label": "CLI11_DEPENDENT_APPLICATIONS",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt\n\nBuild dependent applications which are launched from test code"
+      },
+      {
+        "label": "TEST_FILE_FOLDER",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt"
+      },
+      {
+        "label": "Threads_LIBRARIES",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: Threads"
+      },
+      {
+        "label": "Threads_INCLUDE_DIRS",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: Threads"
+      },
+      {
+        "label": "no-deprecated-declarations",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt\n\nAdd -Wno-deprecated-declarations to DeprecatedTest"
+      },
+      {
+        "label": "cli11_boost_target",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt"
+      },
+      {
+        "label": "cli11_boost_target",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt"
+      },
+      {
+        "label": "CLI11_PACKAGE_SEARCH_LOC",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt"
+      },
+      {
+        "label": "package_test_command",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt"
+      },
+      {
+        "label": "package_test_command",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt\n\nsome other setup that isn't that important to run on all OS"
+      },
+      {
+        "label": "CLI11_PACKAGE_TEST_BUILD_TYPE",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt"
+      },
+      {
+        "label": "CLI11_PACKAGE_TEST_BUILD_TYPE",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/tests/CMakeLists.txt"
+      }
+    ],
+    "/home/alex/Developer/Code/Vulkan-Git/include/CLI11/src/CMakeLists.txt": [
+      {
+        "label": "PUBLIC_OR_INTERFACE",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/src/CMakeLists.txt"
+      },
+      {
+        "label": "PUBLIC_OR_INTERFACE",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/src/CMakeLists.txt"
+      },
+      {
+        "label": "SYSTEM_INCL",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/src/CMakeLists.txt"
+      },
+      {
+        "label": "SYSTEM_INCL",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/src/CMakeLists.txt\n\nthe compiler emitting any warnings about them"
+      }
+    ],
+    "/home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt": [
+      {
+        "label": "addGlslShader",
+        "kind": 3,
+        "detail": "Function",
+        "documentation": "defined function\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt\n\nHelper functions to build shaders"
+      },
+      {
+        "label": "addSlangShader",
+        "kind": 3,
+        "detail": "Function",
+        "documentation": "defined function\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt"
+      },
+      {
+        "label": "addBinary",
+        "kind": 3,
+        "detail": "Function",
+        "documentation": "defined function\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt\n\nA function to automate executables aditions"
+      },
+      {
+        "label": "CMAKE_EXPORT_COMPILE_COMMANDS",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt"
+      },
+      {
+        "label": "CMAKE_AR",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt"
+      },
+      {
+        "label": "CMAKE_RANLIB",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt"
+      },
+      {
+        "label": "glfw3_LIBRARIES",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: glfw3"
+      },
+      {
+        "label": "glfw3_INCLUDE_DIRS",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: glfw3"
+      },
+      {
+        "label": "glm_LIBRARIES",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: glm"
+      },
+      {
+        "label": "glm_INCLUDE_DIRS",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: glm"
+      },
+      {
+        "label": "VulkanMemoryAllocator_LIBRARIES",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: VulkanMemoryAllocator"
+      },
+      {
+        "label": "VulkanMemoryAllocator_INCLUDE_DIRS",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: VulkanMemoryAllocator"
+      },
+      {
+        "label": "fmt_LIBRARIES",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: fmt"
+      },
+      {
+        "label": "fmt_INCLUDE_DIRS",
+        "kind": 6,
+        "detail": "Variable",
+        "documentation": "package: fmt"
+      },
+      {
+        "label": "SPV_FILE",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt"
+      },
+      {
+        "label": "SPV_FILE",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt"
+      },
+      {
+        "label": "SPV_FILE",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt"
+      },
+      {
+        "label": "SPV_FILE",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt"
+      },
+      {
+        "label": "SHADER_OUTPUT_DIR",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt"
+      },
+      {
+        "label": "ALL_SPV_FILES",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt"
+      },
+      {
+        "label": "EXPANDED_SHADERS",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt"
+      },
+      {
+        "label": "SHADER_SRC",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt"
+      },
+      {
+        "label": "RESOLVED_MODELS",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt\n\nAdds the 3D models in the binary folder"
+      },
+      {
+        "label": "RESOLVED_TEXTURES",
+        "kind": 12,
+        "detail": "Value",
+        "documentation": "defined variable\nfrom: /home/alex/Developer/Code/Vulkan-Git/CMakeLists.txt\n\nAdds the textures in the binary folder"
+      }
+    ],
+    "/home/alex/Developer/Code/Vulkan-Git/include/CLI11/examples/CMakeLists.txt": [
+      {
+        "label": "add_cli_exe",
+        "kind": 3,
+        "detail": "Function",
+        "documentation": "defined function\nfrom: /home/alex/Developer/Code/Vulkan-Git/include/CLI11/examples/CMakeLists.txt"
+      }
+    ]
+  }
+}

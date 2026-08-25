@@ -13,8 +13,9 @@ class ArgHandler {
   public:
     CLI::App* _run;
     // All options
-    bool  _listGPU  {false};
-    int   _gpuIndex {0};
+    bool          _listGPU  {false};
+    int           _gpuIndex {-1};
+    std::string   _modelPath;
 
     void buildArgs() {
       // Setup
@@ -27,6 +28,7 @@ class ArgHandler {
       // Subcommand options/flags
       // Run
       _run->add_option("--gpu, -g", _gpuIndex, "Manually select a GPU");
+      _run->add_option("--model, -m", _modelPath, "Overwrites the default model");
     }
 
     int dispatch(int argc, char* argv[]) {
@@ -75,7 +77,10 @@ int main(int argc, char* argv[]) {
   }
 
   if(handler._run->parsed()){
-    engine.parseConfig(handler._gpuIndex);
+    engine.parseConfig(
+      handler._gpuIndex,
+      handler._modelPath
+    );
 
     engine.init();
 

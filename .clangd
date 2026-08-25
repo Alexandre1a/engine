@@ -11,3 +11,4 @@ CompileFlags:
     - -DLOGGER_IMPL
     - -DSERVER_INIT_IMPL
     - -DSERVER_IMPL
+    - -DLOADER_IMPL

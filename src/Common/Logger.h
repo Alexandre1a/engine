@@ -79,12 +79,19 @@ class Logger {
     ); // Logs using all of the above, RAM then console and finally disk, maybe multithread (?)
 
     template<typename... Args>
-    void logError(
+    void logImportant(
       LogModule module,
       LogLevel level,
       std::string_view message,
       Args&&... args
     ); // Logs to console and file, in cases of crashes or errors
+
+    template<typename... Args>
+    void logFatal(
+      LogModule module,
+      std::string_view message,
+      Args&&... args
+    ); // Logs to console and file, then abort -> Core dump
 
 
     // Utils functions
@@ -274,7 +281,7 @@ void Logger::logAll(
 }
 
 template<typename... Args>
-void Logger::logError(
+void Logger::logImportant(
   LogModule module,
   LogLevel level,
   std::string_view message,
@@ -293,6 +300,35 @@ void Logger::logError(
     message,
     args...
   );
+}
+
+
+template<typename... Args>
+void Logger::logFatal(
+  LogModule module,
+  std::string_view message,
+  Args&&... args
+) {
+  // Separator
+  logDisk("=============================== CRASH LOGS ===============================");
+
+  logDisk(
+    module,
+    LogLevel::EFATAL,
+    message,
+    args...
+  );
+
+  logConsole(
+    module,
+    LogLevel::EFATAL,
+    message,
+    args...
+  );
+
+  logSeparator();
+
+  std::abort();
 }
 
 

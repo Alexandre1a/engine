@@ -27,8 +27,18 @@ find_package( VulkanMemoryAllocator CONFIG REQUIRED )
 find_package( fmt REQUIRED )
 # Shader compilers
 add_executable (glslang::validator IMPORTED)
-find_program (GLSLANG_VALIDATOR "glslangValidator" HINTS $ENV{VULKAN_SDK}/bin REQUIRED)
-set_property (TARGET glslang::validator PROPERTY IMPORTED_LOCATION "${GLSLANG_VALIDATOR}")
+find_program (
+  GLSLANG_VALIDATOR
+  "glslangValidator"
+  HINTS $ENV{VULKAN_SDK}/bin
+  REQUIRED
+)
+
+set_property (
+  TARGET glslang::validator
+  PROPERTY IMPORTED_LOCATION "${GLSLANG_VALIDATOR}"
+)
+
 find_program(SLANGC_EXECUTABLE slangc HINTS $ENV{VULKAN_SDK}/bin REQUIRED)
 
 # CL11
@@ -94,7 +104,7 @@ endfunction()
 
 # A function to automate executables aditions
 function ( addBinary BINARY_NAME )
-  cmake_parse_arguments ( BINARY "IMGUI;LICENSE;GLOB_INCLUDE" "SOURCE" "SHADERS;SLANG_SHADERS;LIBS;TEXTURES;MODELS" ${ARGN} )
+  cmake_parse_arguments ( BINARY "IMGUI;LICENSE" "SOURCE" "SHADERS;SLANG_SHADERS;LIBS;TEXTURES;MODELS" ${ARGN} )
   if (DEFINED BINARY_SOURCE)
     add_executable ( ${BINARY_NAME} src/${BINARY_SOURCE}.cpp )
   endif()
@@ -210,22 +220,18 @@ function ( addBinary BINARY_NAME )
 endfunction()
 
 
-# Scan the shader folder
-file(GLOB SHADER_SOURCES CONFIGURE_DEPENDS "shaders/*")
-# Scan the include folder
-
-
 # Adds the main binary
-
 addBinary (
   engine
   SOURCE Engine/main
-
-  SHADERS ${SHADER_SOURCES}
-  SHADERS
-  LIBS glfw fmt vk-bootstrap vulkan CLI11::CLI11
+  # Flags
   IMGUI
   LICENSE
+
+  SHADERS shaders/*
+  MODELS assets/models*
+
+  LIBS glfw fmt vk-bootstrap vulkan CLI11::CLI11
 )
 
 addBinary (
