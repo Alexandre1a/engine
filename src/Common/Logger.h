@@ -310,7 +310,7 @@ void Logger::logFatal(
   Args&&... args
 ) {
   // Separator
-  logDisk("=============================== CRASH LOGS ===============================");
+  logDisk("================================== CRASH LOGS ==================================");
 
   logDisk(
     module,
@@ -342,7 +342,7 @@ void Logger::merge(std::string_view source) {
 }
 
 void Logger::logSeparator() {
-    logDisk("=========================================================================");
+    logDisk("================================================================================");
 }
 
 void Logger::clear() {

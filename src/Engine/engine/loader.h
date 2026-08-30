@@ -73,6 +73,8 @@ std::optional<std::vector<std::shared_ptr<MeshAsset>>> loadGltfMeshes(
   std::vector<uint32_t> indices;
   std::vector<Vertex>   vertices;
 
+  // Now, some gltf gymnastics to get data into the correct buffers.
+
 
   // Debug things
   return meshes;
