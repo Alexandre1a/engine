@@ -20,10 +20,16 @@ class ArgHandler {
     void buildArgs() {
       // Setup
       // Subcommands
-      _run = _app.add_subcommand("run", "Starts the Engine");
+      _run = _app.add_subcommand("run");
 
       // Main options/flags
-      _app.add_flag("--list-gpu",  _listGPU, "Lists available Graphics cards, useful for debugging");
+      _app.add_flag("--list-gpu, -l",  _listGPU, "Lists available Graphics cards, useful for debugging");
+      _app.set_version_flag("--version, -v", BUILD_ID);
+
+      // Help
+      //_app.set_help_all_flag("--help-all", "Expand all help");
+      _app.set_help_flag();
+      _app.set_help_all_flag("--help, -h", "Print help for all subcommands");
 
       // Subcommand options/flags
       // Run
@@ -59,6 +65,7 @@ int main(int argc, char* argv[]) {
 
   if (argc == 1) {
     handler.printHelp();
+    fmt::println("Please use -h or --help to see all available options.");
     return 0;
   }
 

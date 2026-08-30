@@ -130,7 +130,7 @@ class Engine {
     GPUMeshBuffers            rectangle;
 
     // Model
-    std::string               _modelPath { "models/default.gltf" };
+    std::string               _modelPath { "models/basicmesh.glb" };
 
 
     void parseConfig(
@@ -221,6 +221,7 @@ class Engine {
 #define ENGINE_IMPL_H
 //========== Implementation ==========
 // Implementation defines
+#define LOADER_IMPL
 #define IMAGES_IMPL
 #define INITIALIZERS_IMPL
 #define DESCRIPTORS_IMPL
@@ -237,6 +238,7 @@ class Engine {
 #include "callbacks.h"
 #include "descriptors.h"
 #include "pipelines.h"
+#include "loader.h"
 #include "Common/Types.h"
 #include "Common/Timer.h"
 #include "Common/Logger.h"
@@ -291,7 +293,6 @@ void Engine::parseConfig(
     _modelPath = modelPath;
   }
 }
-
 
 void Engine::init() {
   #ifdef DEBUG

@@ -221,6 +221,18 @@ endfunction()
 
 
 # Adds the main binary
+
+list(
+  APPEND
+  lib_list
+  # Libs used
+  glfw
+  fmt
+  vk-bootstrap
+  vulkan
+  CLI11::CLI11
+  fastgltf
+)
 addBinary (
   engine
   SOURCE Engine/main
@@ -229,9 +241,9 @@ addBinary (
   LICENSE
 
   SHADERS shaders/*
-  MODELS assets/models*
+  MODELS  *
 
-  LIBS glfw fmt vk-bootstrap vulkan CLI11::CLI11
+  LIBS ${lib_list}
 )
 
 addBinary (
