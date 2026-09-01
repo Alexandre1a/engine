@@ -74,6 +74,36 @@ std::optional<std::vector<std::shared_ptr<MeshAsset>>> loadGltfMeshes(
   std::vector<Vertex>   vertices;
 
   // Now, some gltf gymnastics to get data into the correct buffers.
+  /*
+  ====================================
+  The following comments are notes,
+  to help me build the loader,
+  based on the new fastgltf api
+  (the vkguide is using an older api)
+  ====================================
+  By reading the vkguide, I can see that
+  he's iterating on "gltf" which is an Asset.
+  In the official docs, it is stated we can get direct
+  references to the Asset class, using pointers (->)
+  For exemple with buffers: asset->buffers
+
+  But the guide is using asset.meshes ?
+  We'll need to validate if it's a real class member
+
+  Then, foreach meshes in the file, he creates a temporary mesh,
+  that he will fill with the model data.
+
+  He assign the model name from the big chunk (we'll call it the Origin)
+
+  He does some cleaning, to not merge meshes by error.
+
+  And...uh..another loop.
+
+  This time, it's using mesh.primitives, which is the iterator of the first loop.
+  It creates a new GeoSurface, foreach "primitives" ?
+
+
+  */
 
 
   // Debug things
