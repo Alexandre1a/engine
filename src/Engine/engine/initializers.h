@@ -2,6 +2,7 @@
 #define INITIALIZERS_H
 // Normal header
 #include "Common/Types.h"
+#include "simdjson.h"
 #include <vulkan/vulkan_core.h>
 
 namespace vkinit {
@@ -62,6 +63,11 @@ namespace vkinit {
     VkImageView view,
     VkClearValue* clear,
     VkImageLayout layout /*= VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL*/
+  );
+
+  VkRenderingAttachmentInfo depthAttachmentInfo(
+    VkImageView view,
+    VkImageLayout layout
   );
 
   VkRenderingInfo renderingInfo(
@@ -287,6 +293,27 @@ namespace vkinit {
     }
 
     return colorAttachment;
+  }
+
+  VkRenderingAttachmentInfo depthAttachmentInfo(
+    VkImageView view,
+    VkImageLayout layout
+  ) {
+    VkRenderingAttachmentInfo depthAttachment {
+      .sType          = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+      .pNext          = nullptr,
+      .imageView      = view,
+      .imageLayout    = layout,
+      .loadOp         = VK_ATTACHMENT_LOAD_OP_CLEAR,
+      .storeOp        = VK_ATTACHMENT_STORE_OP_STORE,
+      .clearValue     = {
+        .depthStencil = {
+          .depth      = 0.0f
+        }
+      }
+    };
+
+    return depthAttachment;
   }
 
   VkRenderingInfo renderingInfo(

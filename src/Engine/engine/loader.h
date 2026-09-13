@@ -37,11 +37,14 @@ class Engine;
 #include <fastgltf/glm_element_traits.hpp>
 #include <fastgltf/tools.hpp>
 
+constexpr bool OverrideColors = true;
 
 std::optional<std::vector<std::shared_ptr<MeshAsset>>> loadGltfMeshes(
   Engine* engine,
   std::filesystem::path filePath
 ) {
+  // Todo:
+  // Use util functions for attributes
   auto& logger = engine->_logger; // Uses the main logger
   logger.logAll(LogModule::ENGINE, LogLevel::EINFO, "Loading GLTF: {}", filePath.string());
 
@@ -86,27 +89,107 @@ std::optional<std::vector<std::shared_ptr<MeshAsset>>> loadGltfMeshes(
   In the official docs, it is stated we can get direct
   references to the Asset class, using pointers (->)
   For exemple with buffers: asset->buffers
-
-  But the guide is using asset.meshes ?
-  We'll need to validate if it's a real class member
-
-  Then, foreach meshes in the file, he creates a temporary mesh,
-  that he will fill with the model data.
-
-  He assign the model name from the big chunk (we'll call it the Origin)
-
-  He does some cleaning, to not merge meshes by error.
-
-  And...uh..another loop.
-
-  This time, it's using mesh.primitives, which is the iterator of the first loop.
-  It creates a new GeoSurface, foreach "primitives" ?
-
-
   */
+  for(fastgltf::Mesh& mesh : gltf.meshes) { // Perhaps error ?
+    MeshAsset newmesh;
+
+    newmesh.name = mesh.name;
+
+    // Clear the arrays for memory optimizations
+    indices.clear();
+    vertices.clear();
+
+    for(auto&& p : mesh.primitives) { // 100% Error, use pointers ig ?
+      GeoSurface newSurface;
+      newSurface.startIndex = (uint32_t)indices.size();
+      newSurface.count = (uint32_t)gltf.accessors[p.indicesAccessor.value()].count;
+
+      size_t initialVTX = vertices.size();
+
+      // -- Indices --
+      {
+        fastgltf::Accessor& indexAccessor = gltf.accessors[p.indicesAccessor.value()];
+        indices.reserve(indices.size() + indexAccessor.count); // Memory alloc ig ?
+
+        fastgltf::iterateAccessor<std::uint32_t>(gltf, indexAccessor,
+          [&](std::uint32_t idx) {
+            indices.push_back(idx + initialVTX);
+          }
+        );
+      }
+
+      // -- Vertex Positions --
+      {
+        auto posIt = p.findAttribute("POSITION");
+        if (posIt == p.attributes.end()) {
+          logger.logFatal(LogModule::ENGINE, "Primitive without POSITION attribute");
+          return std::nullopt;
+        }
+        fastgltf::Accessor& posAccessor = gltf.accessors[posIt->accessorIndex];
+        vertices.resize(vertices.size() + posAccessor.count);
+
+        fastgltf::iterateAccessorWithIndex<glm::vec3>(gltf, posAccessor,
+          [&](glm::vec3 v, size_t index) {
+            Vertex newvtx;
+            newvtx.position = v;
+            newvtx.normal = { 1.0f, 0.0f, 0.0f };
+            newvtx.color = glm::vec4(1.0f);
+            newvtx.uv_x = 0.0f;
+            newvtx.uv_y = 0.0f;
+            vertices[initialVTX + index] = newvtx;
+          }
+        );
+      }
+
+      // --- Normals ---
+      if (auto normals = p.findAttribute("NORMAL"); normals != p.attributes.end()) {
+        fastgltf::iterateAccessorWithIndex<glm::vec3>(gltf, gltf.accessors[normals->accessorIndex],
+          [&](glm::vec3 v, size_t index) {
+            vertices[initialVTX + index].normal = v;
+          }
+        );
+      }
+
+      // --- UVs ---
+      if (auto uv = p.findAttribute("TEXCOORD_0"); uv != p.attributes.end()) {
+        fastgltf::iterateAccessorWithIndex<glm::vec2>(gltf, gltf.accessors[uv->accessorIndex],
+          [&](glm::vec2 v, size_t index) {
+              vertices[initialVTX + index].uv_x = v.x;
+              vertices[initialVTX + index].uv_y = v.y;
+          }
+        );
+      }
+
+      // --- Vertex Colors ---
+      if (auto colors = p.findAttribute("COLOR_0"); colors != p.attributes.end()) {
+        fastgltf::iterateAccessorWithIndex<glm::vec4>(gltf, gltf.accessors[colors->accessorIndex],
+          [&](glm::vec4 v, size_t index) {
+              vertices[initialVTX + index].color = v;
+          }
+        );
+      }
+
+      newmesh.surfaces.push_back(newSurface);
+    }
+
+  // Display vertex normals
+  if (OverrideColors) {
+    for (Vertex& vtx : vertices) {
+      vtx.color = glm::vec4(vtx.normal, 1.0f);
+    }
+  }
+    newmesh.meshBuffers = engine->uploadMesh(indices, vertices);
+    meshes.emplace_back(std::make_shared<MeshAsset>(std::move(newmesh)));
+  }
 
 
   // Debug things
+  #ifdef DEBUG
+  if(fastgltf::validate(load.get()) != fastgltf::Error::None) {
+    logger.logFatal(LogModule::ENGINE, "gltf file is not up to spec !");
+  }
+  #endif
+
   return meshes;
 }
 

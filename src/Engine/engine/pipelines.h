@@ -1,3 +1,8 @@
+/*
+ Todo:
+ Create a temporary struct, to have the correct structure
+ then copy it to the class member
+*/
 #ifndef PIPELINES_H
 #define PIPELINES_H
 // Normal header
@@ -69,6 +74,10 @@ class PipelineBuilder {
     );
 
     void disableDepthtest();
+    void enableDepthtest(
+      bool depthWriteEnable,
+      VkCompareOp op
+    );
 };
 
 #endif
@@ -350,6 +359,21 @@ void PipelineBuilder::disableDepthtest() {
   _depthStencil.depthTestEnable = VK_FALSE;
   _depthStencil.depthWriteEnable = VK_FALSE;
   _depthStencil.depthCompareOp = VK_COMPARE_OP_NEVER;
+  _depthStencil.depthBoundsTestEnable = VK_FALSE;
+  _depthStencil.stencilTestEnable = VK_FALSE;
+  _depthStencil.front = {};
+  _depthStencil.back = {};
+  _depthStencil.minDepthBounds = 0.0f;
+  _depthStencil.maxDepthBounds = 1.0f;
+}
+
+void PipelineBuilder::enableDepthtest(
+  bool depthWriteEnable,
+  VkCompareOp op
+) {
+  _depthStencil.depthTestEnable = VK_TRUE;
+  _depthStencil.depthWriteEnable = depthWriteEnable;
+  _depthStencil.depthCompareOp = op;
   _depthStencil.depthBoundsTestEnable = VK_FALSE;
   _depthStencil.stencilTestEnable = VK_FALSE;
   _depthStencil.front = {};
