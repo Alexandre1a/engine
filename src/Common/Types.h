@@ -23,9 +23,11 @@
 #define GLFW_INCLUDE_VULKAN
 #include <GLFW/glfw3.h>
 
+#define GLM_ENABLE_EXPERIMENTAL
+#define GLM_FORCE_DEPTH_ZERO_TO_ONE
+#define GLM_FORCE_RADIANS
 #include <glm/mat4x4.hpp>
 #include <glm/vec4.hpp>
-#define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/transform.hpp>
 
 // Custom headers
@@ -43,9 +45,16 @@
     }                                                            \
   } while (0)                                                     \
 
+// Enums
+enum class RenderRez {
+  FIT,
+  R800x800,
+  R720p,
+  R1080p,
+  R2k
+};
 
 // Custom types
-
 struct DeletionQueue {
   std::deque<std::function<void()>> deletors;
 
@@ -80,6 +89,7 @@ struct AllocatedBuffer {
   VkBuffer          buffer;
   VmaAllocation     allocation;
   VmaAllocationInfo info;
+  uint32_t          size; // In bytes
 };
 
 struct Vertex {
@@ -104,7 +114,8 @@ struct GPUDrawPushConstants {
 
 // Engine config
 struct EngineConfig {
-  int gpuIndex;
+  int           gpuIndex {-1};
+  std::string   modelPath;
 };
 
 // "Global" ? (I hope so) logger

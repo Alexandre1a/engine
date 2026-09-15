@@ -74,7 +74,9 @@
 
           shellHook = ''
             echo "Vulkan loaded"
+            echo "MangoHud version: $(mangohud --version 2>/dev/null || echo 'non trouvée')"
             unset SOURCE_DATE_EPOCH
+            #unset NIX_ENFORCE_NO_NATIVE
             echo $LD_LIBRARY_PATH
           '';
         };
