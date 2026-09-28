@@ -1,6 +1,6 @@
 [submodule "include/imgui"]
 	path = include/imgui
-	url = https://github.com/ocornut/imgui.git
+	url = https://git.alexdelcamp.fr/Alexandre_1a/imgui.git
 	branch = docking
 
 [submodule "include/CLI11"]
