@@ -1,3 +1,8 @@
+/*
+  Todo:
+  The timestamp is not in localtime,
+  fix or disclaim
+*/
 #ifndef LOGGER_H
 #define LOGGER_H
 
@@ -134,7 +139,8 @@ void Logger::logRAM(
   std::string_view message,
   Args&&... args
 ) {
-  auto now = std::chrono::system_clock::now();
+  auto now { std::chrono::system_clock::now() };
+  now = std::chrono::zoned_time{ std::chrono::current_zone(), now };
   auto timestamp = std::format("{:%Y-%m-%d %H:%M}", now);
   auto start = logBuffer.size();
 
