@@ -7,6 +7,7 @@
 // Currently rewriting render images
 // Todo:
 // Switch C style types to C++ ones (vk::)
+// Switch fs paths from relative to being able to be launched from anywhere
 
 #include "descriptors.h" // Required for public interface custom allocator
 #include "Common/Types.h"
@@ -2242,6 +2243,11 @@ void Engine::getAvailableGPU() {
     .use_default_debug_messenger()
     .require_api_version(1, 3, 0)
     .build();
+
+  if (!instRet) {
+    _logger.logFatal(ENGINE, "Failed to create Vulkan instance for GPU listing: {}", instRet.error().message());
+    return;
+  }
 
   vkb::Instance vkbInst = instRet.value();
 
