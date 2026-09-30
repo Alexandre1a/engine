@@ -39,7 +39,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v3
         with:
-          name: engine-bundle
+          name: vulkan-engine.zip
           path: |
             ./engine-bundle
           if-no-files-found: warn
