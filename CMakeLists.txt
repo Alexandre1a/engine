@@ -25,6 +25,7 @@ find_package( glfw3 REQUIRED )
 find_package( glm REQUIRED )
 find_package( VulkanMemoryAllocator CONFIG REQUIRED )
 find_package( fmt REQUIRED )
+find_package( CLI11 REQUIRED )
 # Shader compilers
 add_executable (glslang::validator IMPORTED)
 find_program (
@@ -42,7 +43,7 @@ set_property (
 find_program(SLANGC_EXECUTABLE slangc HINTS $ENV{VULKAN_SDK}/bin REQUIRED)
 
 # CL11
-add_subdirectory(include/CLI11)
+#add_subdirectory(include/CLI11)
 
 # fastgltf because it's not in nixpkgs
 
@@ -129,6 +130,7 @@ function ( addBinary BINARY_NAME )
     # Exposes versions
     BUILD_ID="${ENGINE_VERSION}"
   )
+
   if(BINARY_IMGUI)
     target_include_directories(${BINARY_NAME} PRIVATE
       ${CMAKE_SOURCE_DIR}/include/imgui
@@ -148,6 +150,7 @@ function ( addBinary BINARY_NAME )
       ${CMAKE_SOURCE_DIR}/include/imgui/backends/imgui_impl_vulkan.cpp
     )
   endif()
+
 
   if(BINARY_LICENSE)
     file(COPY ${CMAKE_SOURCE_DIR}/LICENSE DESTINATION ${CMAKE_BINARY_DIR}/${BINARY_NAME})
@@ -227,7 +230,7 @@ list(
   lib_list
   # Libs used
   glfw
-  fmt
+  fmt::fmt
   vk-bootstrap
   vulkan
   CLI11::CLI11

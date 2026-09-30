@@ -44,13 +44,14 @@
             SDL2
             sdl3
             fmt
-            imgui
+            cli11
+            #imgui
             tinyobjloader
             nlohmann_json
             tinygltf
 #            fastgltf
             stb
-            ktx-tools
+            #ktx-tools
             glm
             cmake
             ninja

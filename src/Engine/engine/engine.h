@@ -5,6 +5,8 @@
 // Current progress
 // 3 - Graphics Pipeline - Blending
 // Currently rewriting render images
+// Todo:
+// Switch C style types to C++ ones (vk::)
 
 #include "descriptors.h" // Required for public interface custom allocator
 #include "Common/Types.h"
@@ -125,6 +127,7 @@ class Engine {
 
     // Sum things
     int prevID = 0;
+    int meshIndex = 0;
 
     // Mesh
     VkPipelineLayout          _meshPipelineLayout;
@@ -1535,7 +1538,7 @@ AllocatedBuffer Engine::createBuffer(
   VmaMemoryUsage memoryUsage
 ) {
   #ifdef DEBUG
-  _logger.logRAM(ENGINE, EINIT, "Creating a buffer with memory usage {} KiB", (float)allocSize/1024.0f);
+  _logger.logRAM(ENGINE, EINIT, "Creating a buffer with memory usage {} KiB and usage: {}", (float)allocSize/1024.0f, string_VkBufferUsageFlags(usage));
   _gpuMemusage += allocSize;
   #endif
   // Allocate the buffer
@@ -1820,6 +1823,7 @@ void Engine::buildImgui() {
     ComputeEffect& selected = backgroundEffects[currentBackgroundEffect];
 
     ImGui::SliderFloat("Render scale", &renderScale, 0.3f, 1.0f);
+    ImGui::SliderInt("Mesh Index", &meshIndex, 0, 2);
 
     ImGui::Text(
       "Selected effect: %s",
@@ -2080,16 +2084,16 @@ void Engine::drawGeometry(
 	);
 	vkCmdBindIndexBuffer(
 	  cmd,
-		testMeshes[2]->meshBuffers.indexBuffer.buffer,
+		testMeshes[meshIndex]->meshBuffers.indexBuffer.buffer,
 		0,
 		VK_INDEX_TYPE_UINT32
 	);
 
 	vkCmdDrawIndexed(
 	  cmd,
-		testMeshes[2]->surfaces[0].count,
+		testMeshes[meshIndex]->surfaces[0].count,
 	  1,
-	  testMeshes[2]->surfaces[0].startIndex,
+	  testMeshes[meshIndex]->surfaces[0].startIndex,
 	  0,
 		0
 	);

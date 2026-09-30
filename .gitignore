@@ -38,7 +38,8 @@ Thumbs.db
 .direnv/
 
 # cache
-.cache/
+.cache
+.cache/*
 
 # Nix flakes
 result
