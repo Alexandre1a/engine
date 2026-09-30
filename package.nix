@@ -64,7 +64,7 @@ stdenv.mkDerivation {
     glfw3
     glm
     vulkan-headers
-    vulkan-loader
+    #vulkan-loader
     vulkan-utility-libraries
     vk-bootstrap
     vulkan-memory-allocator
