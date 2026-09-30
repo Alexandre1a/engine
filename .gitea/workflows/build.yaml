@@ -43,6 +43,7 @@ jobs:
           path: |
             ./engine-bundle
           if-no-files-found: warn
+          archive: false
 
       - name: Notify routine
         if: always()
