@@ -2278,8 +2278,6 @@ void Engine::getAvailableGPU() {
     );
     _logger.logAll(ENGINE, EINFO, "GPU {}:\n{}", i, deviceProperties.properties.deviceName);
   }
-
-  vkbInst.destroy();
 }
 
 #endif
