@@ -45,6 +45,7 @@
             sdl3
             fmt
             cli11
+            simdjson
             #imgui
             tinyobjloader
             nlohmann_json

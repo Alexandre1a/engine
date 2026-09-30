@@ -24,6 +24,7 @@ endif()
 find_package( glfw3 REQUIRED )
 find_package( glm REQUIRED )
 find_package( VulkanMemoryAllocator CONFIG REQUIRED )
+find_package( vk-bootstrap REQUIRED )
 find_package( fmt REQUIRED )
 find_package( CLI11 REQUIRED )
 # Shader compilers
@@ -42,9 +43,6 @@ set_property (
 
 find_program(SLANGC_EXECUTABLE slangc HINTS $ENV{VULKAN_SDK}/bin REQUIRED)
 
-# CL11
-#add_subdirectory(include/CLI11)
-
 # fastgltf because it's not in nixpkgs
 
 FetchContent_Declare(
@@ -53,14 +51,6 @@ FetchContent_Declare(
   GIT_TAG v0.8.0
 )
 FetchContent_MakeAvailable(fastgltf)
-
-# vk-bootstrap because CMAKE can't find it on NixOS
-FetchContent_Declare(
-  vk-bootstrap
-  GIT_REPOSITORY https://github.com/charles-lunarg/vk-bootstrap.git
-  GIT_TAG v1.3.295
-)
-FetchContent_MakeAvailable(vk-bootstrap)
 
 # Helper functions to build shaders
 function(addGlslShader SOURCE OUTPUT_DIR)

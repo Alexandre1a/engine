@@ -1,5 +1,6 @@
 { lib
 , stdenv
+, fetchFromGitHub
 , cmake
 , ninja
 , pkg-config
@@ -8,18 +9,39 @@
 , vulkan-headers
 , vulkan-loader
 , vulkan-memory-allocator
+, vk-bootstrap
 , fmt
 , cli11
 , glslang
 , shader-slang
-, fastgltf
-, vk-bootstrap
+, simdjson
 }:
 
+let
+  fastgltf = fetchFromGitHub {
+    owner = "spnda";
+    repo = "fastgltf";
+    rev = "v0.8.0";
+    hash = "sha256-nPkVMrve1+04XRpSswBqjlSurliCFBRxR8Zxy4xZ5pE=";
+  };
+in
 stdenv.mkDerivation {
   pname = "vulkan-engine";
   version = "0.1.0";
-  src = ./.;
+  src = builtins.path {
+    path = ./.;
+    name = "vulkan-engine-source";
+    filter = path: type:
+      let base = baseNameOf path;
+      in !(builtins.elem base [
+        ".git"
+        ".direnv"
+        "build"
+        "result"
+        "result-bundle"
+        "_deps"
+      ]);
+  };
 
   nativeBuildInputs = [
     cmake
@@ -34,30 +56,28 @@ stdenv.mkDerivation {
     glm
     vulkan-headers
     vulkan-loader
+    vk-bootstrap
     vulkan-memory-allocator
     fmt
     cli11
-    fastgltf
-    vk-bootstrap
+    simdjson
   ];
 
   cmakeFlags = [
     "-DCMAKE_BUILD_TYPE=Release"
     "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
-    # Si ton CMakeLists utilise FetchContent pour fastgltf/vk-bootstrap,
-    # il faut soit les fournir via buildInputs (ce qui est fait ici),
-    # soit patcher le CMakeLists pour qu'il les trouve déjà installés.
-    # Si le FetchContent reste actif, le build Nix échouera car
-    # le sandbox n'a pas d'accès réseau.
+    "-DFETCHCONTENT_SOURCE_DIR_FASTGLTF=${fastgltf}"
+    "-DFETCHCONTENT_FULLY_DISCONNECTED=ON"
   ];
 
-  # Ton CMakeLists installe-t-il quelque chose ? Si non, il faut
-  # installer manuellement les binaires.
   installPhase = ''
     runHook preInstall
     mkdir -p $out/bin
     cp build/engine/engine $out/bin/engine
     cp build/server/server $out/bin/server
+    if [ -d build/engine/shaders ]; then
+      cp -r build/engine/shaders $out/bin/shaders
+    fi
     runHook postInstall
   '';
 
