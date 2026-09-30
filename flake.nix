@@ -81,5 +81,8 @@
             echo $LD_LIBRARY_PATH
           '';
         };
+
+        packages.engine = pkgs.callPackage ./package.nix { };
+        packages.default = self.packages.${system}.engine;
       });
 }
