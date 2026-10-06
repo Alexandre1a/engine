@@ -80,13 +80,6 @@ jobs:
           cmake \
             --preset release
 
-      - name: Build
-        run: |
-          cmake \
-            --build \
-            --preset release \
-            --parallel
-
       - name: Debug Vulkan headers
         run: |
           echo "=== CMake FetchContent ==="
@@ -121,6 +114,13 @@ jobs:
           echo "enum helper:"
           grep -E 'VK_HEADER_VERSION' \
             /usr/include/vulkan/vk_enum_string_helper.h || true
+
+      - name: Build
+        run: |
+          cmake \
+            --build \
+            --preset release \
+            --parallel
 
       - name: Upload des artefacts
         if: success()
