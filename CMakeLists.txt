@@ -30,6 +30,13 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(fastgltf)
 
 FetchContent_Declare(
+  Vulkan-Headers
+  GIT_REPOSITORY https://github.com/KhronosGroup/Vulkan-Headers.git
+  GIT_TAG vulkan-sdk-1.4.335
+)
+FetchContent_MakeAvailable(Vulkan-Headers)
+
+FetchContent_Declare(
   vk_bootstrap
   GIT_REPOSITORY https://github.com/charles-lunarg/vk-bootstrap
   GIT_TAG        v1.4.321
