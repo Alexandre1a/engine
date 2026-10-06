@@ -32,7 +32,7 @@ FetchContent_MakeAvailable(fastgltf)
 FetchContent_Declare(
   vk_bootstrap
   GIT_REPOSITORY https://github.com/charles-lunarg/vk-bootstrap
-  GIT_TAG        v1.4.364
+  GIT_TAG        v1.4.321
 )
 FetchContent_MakeAvailable(vk_bootstrap)
 
