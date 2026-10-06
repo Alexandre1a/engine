@@ -22,14 +22,9 @@ jobs:
           sudo apt install -y \
             cmake \
             ninja-build \
-            pkg-config \
-            g++ \
-            git \
             curl \
-            tar \
             \
             libvulkan-dev \
-            libvulkan1 \
             vulkan-validationlayers \
             vulkan-tools \
             vulkan-utility-libraries-dev \
@@ -48,24 +43,6 @@ jobs:
             libwayland-bin \
             libxkbcommon-dev \
             libpulse-dev
-
-      - name: Install vk-bootstrap
-        run: |
-          git clone --depth 1 https://github.com/charles-lunarg/vk-bootstrap.git /tmp/vk-bootstrap
-
-          cmake \
-            -S /tmp/vk-bootstrap \
-            -B /tmp/vk-bootstrap/build \
-            -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DVK_BOOTSTRAP_TEST=OFF \
-            -DVK_BOOTSTRAP_INSTALL=ON
-
-          cmake \
-            --build /tmp/vk-bootstrap/build
-
-          sudo cmake \
-            --install /tmp/vk-bootstrap/build
 
       - name: Install Slang
         run: |

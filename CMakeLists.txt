@@ -52,6 +52,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(fastgltf)
 
+FetchContent_Declare(
+    fetch_vk_bootstrap
+    GIT_REPOSITORY https://github.com/charles-lunarg/vk-bootstrap
+    GIT_TAG        v1.4.364
+)
+FetchContent_MakeAvailable(fetch_vk_bootstrap)
+
 # Helper functions to build shaders
 function(addGlslShader SOURCE OUTPUT_DIR)
   get_filename_component(SHADER_NAME ${SOURCE} NAME_WE)
@@ -221,7 +228,7 @@ list(
   # Libs used
   glfw
   fmt::fmt
-  vk-bootstrap
+  vk-bootstrap::vk-bootstrap
   vulkan
   CLI11::CLI11
   fastgltf
