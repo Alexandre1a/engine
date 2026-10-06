@@ -19,6 +19,9 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
+            
+      - name: Install sudo package
+        run: apt update && apt install sudo
           
       - name: Install dependencies
         run: |
