@@ -30,23 +30,12 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(fastgltf)
 
 FetchContent_Declare(
-  Vulkan-Headers
-  GIT_REPOSITORY https://github.com/KhronosGroup/Vulkan-Headers.git
-  GIT_TAG vulkan-sdk-1.4.335
-)
-FetchContent_MakeAvailable(Vulkan-Headers)
-
-FetchContent_Declare(
   Vulkan-Utility-Libraries
   GIT_REPOSITORY https://github.com/KhronosGroup/Vulkan-Utility-Libraries.git
   GIT_TAG vulkan-sdk-1.4.335
 )
 FetchContent_MakeAvailable(Vulkan-Utility-Libraries)
 
-set(VK_BOOTSTRAP_VULKAN_HEADER_DIR
-  "${vulkan-headers_SOURCE_DIR}/include"
-  CACHE PATH "" FORCE
-)
 
 FetchContent_Declare(
   vk_bootstrap
