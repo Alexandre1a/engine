@@ -26,7 +26,6 @@ jobs:
             libvulkan1 \
             vulkan-validationlayers \
             vulkan-tools \
-            vulkan-utility-libraries-dev \
             libvulkan-memory-allocator-dev \
             libvulkan-volk-dev \
             glslang-tools \
