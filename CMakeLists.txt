@@ -30,18 +30,24 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(fastgltf)
 
 FetchContent_Declare(
-    fetch_vk_bootstrap
-    GIT_REPOSITORY https://github.com/charles-lunarg/vk-bootstrap
-    GIT_TAG        v1.4.364
+  vk_bootstrap
+  GIT_REPOSITORY https://github.com/charles-lunarg/vk-bootstrap
+  GIT_TAG        v1.4.364
 )
-FetchContent_MakeAvailable(fetch_vk_bootstrap)
+FetchContent_MakeAvailable(vk_bootstrap)
+
+FetchContent_Declare(
+  fmt
+  GIT_REPOSITORY https://github.com/fmtlib/fmt.git
+  GIT_TAG        11.2.0
+)
+FetchContent_MakeAvailable(fmt)
+
 
 # Find all package dependencies
 find_package( glfw3 REQUIRED )
 find_package( glm REQUIRED )
 find_package( VulkanMemoryAllocator CONFIG REQUIRED )
-#find_package( vk-bootstrap REQUIRED )
-find_package( fmt REQUIRED )
 find_package( CLI11 REQUIRED )
 # Shader compilers
 add_executable (glslang::validator IMPORTED)
