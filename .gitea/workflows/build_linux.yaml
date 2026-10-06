@@ -22,8 +22,6 @@ jobs:
           sudo apt install -y \
             cmake \
             ninja-build \
-            vulkan-common \
-            vulkan-dev \
             libvulkan-memory-allocator-dev \
             libvulkan-volk-dev \
             pkg-config \
