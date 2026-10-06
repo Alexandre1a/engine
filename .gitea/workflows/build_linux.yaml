@@ -19,6 +19,10 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
+          
+      - name: Install dependencies
+        run:
+          apt install cmake
     
       - name: Setup build env
         run: |
