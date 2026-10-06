@@ -21,7 +21,7 @@ jobs:
           fetch-depth: 0
     
       - name: Setup build env
-        runs: |
+        run: |
             mkdir bin
             cd bin
             cmake -G Ninja --preset release ..
