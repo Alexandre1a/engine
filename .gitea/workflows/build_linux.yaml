@@ -48,25 +48,14 @@ jobs:
             "https://github.com/shader-slang/slang/releases/download/v${SLANG_VERSION}/slang-${SLANG_VERSION}-linux-x86_64.tar.gz" \
             -o /tmp/slang.tar.gz
 
-          sudo rm -rf /opt/slang
-          sudo mkdir -p /opt/slang
-
-          # Inspect the archive
-          tar -tzf /tmp/slang.tar.gz | head -50
-
           sudo tar \
             -xzf /tmp/slang.tar.gz \
-            -C /opt/slang \
-            --strip-components=1
-
-          sudo ln -sf /opt/slang/bin/slangc /usr/local/bin/slangc
+            -C /usr/local
 
           echo "Slang installed:"
-          ls -la /opt/slang/bin/
-          ls -l /usr/local/bin/slangc
+          ls -la /usr/local/bin/slangc
 
           slangc --version
-
 
       - name: Check dependencies
         run: |
