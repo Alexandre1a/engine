@@ -255,7 +255,7 @@ list(
   glfw
   fmt::fmt
   vk-bootstrap::vk-bootstrap
-  Vulkan::UtilityHeaders
+  #Vulkan::UtilityHeaders
   vulkan
   CLI11::CLI11
   fastgltf
