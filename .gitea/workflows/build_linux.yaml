@@ -23,7 +23,7 @@ jobs:
             cmake \
             ninja-build \
             curl \
-            libvulkan-dev \
+            libvulkan1 \
             vulkan-validationlayers \
             vulkan-tools \
             vulkan-utility-libraries-dev \
