@@ -71,9 +71,6 @@ jobs:
           echo "Slang:"
           slangc -v
 
-          echo "vk-bootstrap:"
-          test -f /usr/local/include/vk_bootstrap.h
-
       - name: Checkout
         uses: actions/checkout@v4
         with:
