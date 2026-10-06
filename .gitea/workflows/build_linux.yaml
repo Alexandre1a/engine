@@ -65,8 +65,17 @@ jobs:
           echo "Vulkan:"
           vulkaninfo --summary || true
 
-          echo "headers:"
-          grep -R "VK_HEADER_VERSION" /usr/include/vulkan/vulkan_core.h
+          echo "System:"
+          grep -E 'VK_HEADER_VERSION|VK_HEADER_VERSION_COMPLETE' \
+            /usr/include/vulkan/vulkan_core.h
+
+          echo "FetchContent:"
+          grep -E 'VK_HEADER_VERSION|VK_HEADER_VERSION_COMPLETE' \
+            bin/release/_deps/vulkan-headers-src/include/vulkan/vulkan_core.h
+
+          echo "enum helper:"
+          grep -E 'VK_HEADER_VERSION' \
+            /usr/include/vulkan/vk_enum_string_helper.h || true
 
           echo "glslang:"
           glslangValidator --version
