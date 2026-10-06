@@ -65,6 +65,9 @@ jobs:
           echo "Vulkan:"
           vulkaninfo --summary || true
 
+          echo "headers:"
+          grep -R "VK_HEADER_VERSION" /usr/include/vulkan/vulkan_core.h
+
           echo "glslang:"
           glslangValidator --version
 
