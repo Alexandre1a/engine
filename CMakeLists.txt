@@ -30,14 +30,6 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(fastgltf)
 
 FetchContent_Declare(
-  Vulkan-Utility-Libraries
-  GIT_REPOSITORY https://github.com/KhronosGroup/Vulkan-Utility-Libraries.git
-  GIT_TAG vulkan-sdk-1.4.335
-)
-FetchContent_MakeAvailable(Vulkan-Utility-Libraries)
-
-
-FetchContent_Declare(
   vk_bootstrap
   GIT_REPOSITORY https://github.com/charles-lunarg/vk-bootstrap
   GIT_TAG        v1.4.321
