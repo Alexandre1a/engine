@@ -55,7 +55,7 @@ jobs:
           echo "Slang installed:"
           ls -la /usr/local/bin/slangc
 
-          slangc --version
+          slangc -v
 
       - name: Check dependencies
         run: |
