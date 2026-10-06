@@ -55,7 +55,6 @@ jobs:
           echo "Slang installed:"
           ls -la /usr/local/bin/slangc
 
-          slangc -v
 
       - name: Check dependencies
         run: |
@@ -70,7 +69,7 @@ jobs:
           glslangValidator --version
 
           echo "Slang:"
-          slangc --version
+          slangc -v
 
           echo "vk-bootstrap:"
           test -f /usr/local/include/vk_bootstrap.h
