@@ -62,21 +62,6 @@ jobs:
           ninja --version
           g++ --version
 
-          echo "Vulkan:"
-          vulkaninfo --summary || true
-
-          echo "System:"
-          grep -E 'VK_HEADER_VERSION|VK_HEADER_VERSION_COMPLETE' \
-            /usr/include/vulkan/vulkan_core.h
-
-          echo "FetchContent:"
-          grep -E 'VK_HEADER_VERSION|VK_HEADER_VERSION_COMPLETE' \
-            bin/release/_deps/vulkan-headers-src/include/vulkan/vulkan_core.h
-
-          echo "enum helper:"
-          grep -E 'VK_HEADER_VERSION' \
-            /usr/include/vulkan/vk_enum_string_helper.h || true
-
           echo "glslang:"
           glslangValidator --version
 
@@ -101,6 +86,20 @@ jobs:
             --build \
             --preset release \
             --parallel
+
+      - name: Check Vulkan versions
+        run: |
+          echo "System:"
+          grep -E 'VK_HEADER_VERSION|VK_HEADER_VERSION_COMPLETE' \
+            /usr/include/vulkan/vulkan_core.h
+
+          echo "FetchContent:"
+          grep -E 'VK_HEADER_VERSION|VK_HEADER_VERSION_COMPLETE' \
+            bin/release/_deps/vulkan-headers-src/include/vulkan/vulkan_core.h
+
+          echo "enum helper:"
+          grep -E 'VK_HEADER_VERSION' \
+            /usr/include/vulkan/vk_enum_string_helper.h || true
 
       - name: Upload des artefacts
         if: success()
