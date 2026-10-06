@@ -22,7 +22,9 @@ jobs:
     
       - name: Setup build env
         runs: |
-            mkdir bin && cd bin && cmake -G Ninja --preset release ..
+            mkdir bin
+            cd bin
+            cmake -G Ninja --preset release ..
 
       - name: Upload des artefacts
         if: success()
