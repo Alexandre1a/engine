@@ -28,6 +28,7 @@ jobs:
           nix develop --command cmake -S . -B build \
             -G Ninja \
             -DCMAKE_BUILD_TYPE=Release
+            -DVULKANENGINE_PORTABLE=ON
 
       - name: Debug Nix linker environment
         run: |
