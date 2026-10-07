@@ -36,8 +36,8 @@ jobs:
 
       - name: Check binary
         run: |
-          find build -type f -executable
-          find build -type f -executable \
+          nix run nixpkgs\#findutils -- build -type f -executable
+          nix run nixpkgs\#findutils -- build -type f -executable \
             -exec sh -c '
               file "$1"
               readelf -l "$1" | grep interpreter || true
