@@ -9,9 +9,43 @@ include(FetchContent)
 include(CheckIPOSupported)
 check_ipo_supported(RESULT LTO_SUPPORTED OUTPUT LTO_ERROR)
 
+option(VULKANENGINE_PORTABLE
+  "Build a Linux binary without Nix-specific runtime paths"
+  OFF
+)
+
+option(VULKANENGINE_BUNDLE
+  "Build a Linux bundle using libraries from the bundle directory"
+  OFF
+)
 
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# RPATH / runtime paths
+if(VULKANENGINE_PORTABLE)
+  message(STATUS "VulkanEngine: PORTABLE build")
+
+  set(CMAKE_SKIP_BUILD_RPATH TRUE)
+  set(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE)
+  set(CMAKE_INSTALL_RPATH "")
+  set(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
+
+elseif(VULKANENGINE_BUNDLE)
+  message(STATUS "VulkanEngine: BUNDLE build")
+
+  set(CMAKE_SKIP_BUILD_RPATH FALSE)
+  set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
+
+  # Executables are installed in bin/
+  # Libraries are installed in lib/
+  set(CMAKE_INSTALL_RPATH "$ORIGIN/../lib")
+
+  set(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
+
+else()
+  message(STATUS "VulkanEngine: normal build")
+endif()
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   find_program(GCC_AR     NAMES gcc-ar     REQUIRED)
@@ -29,26 +63,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(fastgltf)
 
-FetchContent_Declare(
-  vk_bootstrap
-  GIT_REPOSITORY https://github.com/charles-lunarg/vk-bootstrap
-  GIT_TAG        v1.4.321
-)
-FetchContent_MakeAvailable(vk_bootstrap)
-
-FetchContent_Declare(
-  fmt
-  GIT_REPOSITORY https://github.com/fmtlib/fmt.git
-  GIT_TAG        11.2.0
-)
-FetchContent_MakeAvailable(fmt)
-
-
 # Find all package dependencies
 find_package( glfw3 REQUIRED )
 find_package( glm REQUIRED )
 find_package( VulkanMemoryAllocator CONFIG REQUIRED )
 find_package( CLI11 REQUIRED )
+find_package( simdjson REQUIRED )
+
 # Shader compilers
 add_executable (glslang::validator IMPORTED)
 find_program (
@@ -116,8 +137,20 @@ function ( addBinary BINARY_NAME )
 
   target_include_directories( ${BINARY_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src )
   # Sets the output dir to have clear separation between binaries
-  set_target_properties ( ${BINARY_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${BINARY_NAME} )
-  set_target_properties ( ${BINARY_NAME} PROPERTIES CXX_STANDARD 20 ) # Uses C++20
+  set_target_properties (
+    ${BINARY_NAME}
+    PROPERTIES
+      RUNTIME_OUTPUT_DIRECTORY
+        ${CMAKE_BINARY_DIR}/${BINARY_NAME}
+      CXX_STANDARD
+        20 # C++ 20
+      CXX_STANDARD_REQUIRED
+        ON
+      CXX_EXTENSIONS
+        OFF
+      CXX_SCAN_FOR_MODULES
+        OFF
+  )
   # Sets per binary LTO
   if(LTO_SUPPORTED AND CMAKE_BUILD_TYPE STREQUAL "Release")
     set_target_properties(${BINARY_NAME} PROPERTIES INTERPROCEDURAL_OPTIMIZATION TRUE)
@@ -234,8 +267,8 @@ list(
   lib_list
   # Libs used
   glfw
-  fmt::fmt
-  vk-bootstrap::vk-bootstrap
+  fmt
+  vk-bootstrap
   #Vulkan::UtilityHeaders
   vulkan
   CLI11::CLI11

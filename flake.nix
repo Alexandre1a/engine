@@ -1,5 +1,5 @@
 {
-  description = "General Vulkan dev environment";
+  description = "VulkanEngine development environment";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -13,77 +13,97 @@
           inherit system;
           config.allowUnfree = true;
         };
+
+        vulkanPackages = with pkgs; [
+          vulkan-headers
+          vulkan-loader
+          vulkan-validation-layers
+          vulkan-tools
+          vulkan-utility-libraries
+          vulkan-memory-allocator
+          vulkan-volk
+          vk-bootstrap
+        ];
+
+        developmentPackages = with pkgs; [
+          # Shaders
+          shader-slang
+          glslang
+
+          # Vulkan
+          vulkan-headers
+          vulkan-loader
+          vulkan-validation-layers
+          vulkan-tools
+          vulkan-utility-libraries
+          vulkan-memory-allocator
+          vulkan-volk
+          vk-bootstrap
+
+          # Windowing
+          glfw3
+          wayland
+          wayland-protocols
+          wayland-scanner
+          libxkbcommon
+
+          # Audio
+          libpulseaudio
+          libpulseaudio.dev
+
+          # Libraries
+          fmt
+          cli11
+          simdjson
+          glm
+          nlohmann_json
+          tinyobjloader
+          tinygltf
+          stb
+
+          # Build
+          cmake
+          ninja
+          pkg-config
+
+          # Debug
+          gdb
+          renderdoc
+        ];
+
       in {
         devShells.default = pkgs.mkShell {
-          name = "vulkan";
-          hardeningDisable = [ "fortify" ];
+          name = "vulkan-engine";
 
-          packages = with pkgs; [
-            # Shader compile
-            shader-slang
-            glslang
-            # Vulkan
-            vulkan-headers
-            vulkan-loader
-            vulkan-validation-layers
-            vulkan-tools
-            vulkan-utility-libraries
-            vk-bootstrap
-            vulkan-memory-allocator
-            vulkan-volk
-            # Wayland
-            wayland
-            wayland-protocols
-            wayland-scanner
-            libxkbcommon
-            # Miniaudio
-            libpulseaudio
-            libpulseaudio.dev
-            # Other libraries
-            glfw3
-            SDL2
-            sdl3
-            fmt
-            cli11
-            simdjson
-            #imgui
-            tinyobjloader
-            nlohmann_json
-            tinygltf
-#            fastgltf
-            stb
-            #ktx-tools
-            glm
-            cmake
-            ninja
-            pkg-config
-            # Debug
-            gdb
-            renderdoc
-#            git
+          hardeningDisable = [
+            "fortify"
           ];
-          # Environment Variables
-          LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [
-            pkgs.vulkan-loader
-            pkgs.shaderc.lib
-            pkgs.SDL2
-            pkgs.vk-bootstrap
-            #pkgs.sdl3
-          ];
-          VK_LAYER_PATH = "${pkgs.vulkan-validation-layers}/share/vulkan/explicit_layer.d";
-          VULKAN_SDK = "${pkgs.vulkan-validation-layers}/share/vulkan/explicit_layer.d";
-          GIT="${pkgs.git}";
+
+          packages = developmentPackages;
+
+          VK_LAYER_PATH =
+            "${pkgs.vulkan-validation-layers}/share/vulkan/explicit_layer.d";
+
+          VULKAN_SDK =
+            "${pkgs.vulkan-validation-layers}";
 
           shellHook = ''
-            echo "Vulkan loaded"
-            echo "MangoHud version: $(mangohud --version 2>/dev/null || echo 'non trouvée')"
+            echo "VulkanEngine development environment"
+            echo "CMake: $(cmake --version | head -n1)"
+            echo "Ninja: $(ninja --version)"
+            echo "GCC: $(g++ --version | head -n1)"
+            echo "GLSLang: $(glslangValidator --version | head -n1)"
+            echo "Slang: $(slangc -v | head -n1)"
+
             unset SOURCE_DATE_EPOCH
-            #unset NIX_ENFORCE_NO_NATIVE
-            echo $LD_LIBRARY_PATH
           '';
         };
 
-        packages.engine = pkgs.callPackage ./package.nix { };
-        packages.default = self.packages.${system}.engine;
-      });
+        packages.engine =
+          pkgs.callPackage ./package.nix {};
+
+        packages.default =
+          self.packages.${system}.engine;
+      }
+    );
 }
