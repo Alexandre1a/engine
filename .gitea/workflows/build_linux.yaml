@@ -86,11 +86,6 @@ jobs:
 
       - name: Debug Vulkan headers
         run: |
-          echo "=== CMake FetchContent ==="
-          find bin/release/_deps/vulkan-headers-src \
-            \( -name 'vulkan_core.h' -o -name 'vk_enum_string_helper.h' \) \
-            -print
-
           echo
           echo "=== System Vulkan ==="
           find /usr/include/vulkan -maxdepth 1 -type f \
