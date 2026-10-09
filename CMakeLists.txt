@@ -82,7 +82,13 @@ endif()
 # ---------------------------------------------------------------------------
 # Dependencies
 # ---------------------------------------------------------------------------
-set(ENGINE_EXTRA_DEFINITIONS "")
+# Same in every mode: no link-time dependency on libvulkan, all Vulkan
+# functions come from volk (otherwise vk*KHR aliases are undefined at link).
+set(ENGINE_EXTRA_DEFINITIONS
+  VK_NO_PROTOTYPES
+  VMA_STATIC_VULKAN_FUNCTIONS=0
+  VMA_DYNAMIC_VULKAN_FUNCTIONS=1
+)
 
 if(VULKANENGINE_FETCH_DEPS)
   # Portable = static libs, bundle = shared libs (in lib/)
@@ -118,7 +124,7 @@ if(VULKANENGINE_FETCH_DEPS)
     GIT_REPOSITORY https://github.com/zeux/volk.git
     GIT_TAG 1.4.304)
   FetchContent_Declare(VMA
-    GIT_REPOSITORY https://github.com/GPUOpen-LibrariesAndPatches/VulkanMemoryAllocator.git
+    GIT_REPOSITORY https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator.git
     GIT_TAG v3.2.1)
   FetchContent_Declare(glfw
     GIT_REPOSITORY https://github.com/glfw/glfw.git
@@ -145,14 +151,9 @@ if(VULKANENGINE_FETCH_DEPS)
 
   target_link_libraries(volk PUBLIC Vulkan::Headers)
 
-  # No link-time dependency on libvulkan: functions come from volk
-  list(APPEND ENGINE_EXTRA_DEFINITIONS
-    VK_NO_PROTOTYPES
-    VMA_STATIC_VULKAN_FUNCTIONS=0
-    VMA_DYNAMIC_VULKAN_FUNCTIONS=1
-  )
 else()
-  # Nix path (unchanged)
+  # Nix path
+  find_package( volk CONFIG REQUIRED )
   find_package( glfw3 REQUIRED )
   find_package( glm REQUIRED )
   find_package( VulkanMemoryAllocator CONFIG REQUIRED )
@@ -297,10 +298,8 @@ function ( addBinary BINARY_NAME )
       ${CMAKE_SOURCE_DIR}/include/imgui/backends/imgui_impl_vulkan.cpp
     )
 
-    # imgui's Vulkan backend must use volk when there is no linked loader
-    if(VULKANENGINE_FETCH_DEPS)
-      target_compile_definitions(${BINARY_NAME} PRIVATE IMGUI_IMPL_VULKAN_USE_VOLK)
-    endif()
+    # imgui's Vulkan backend must use volk since there is no linked loader
+    target_compile_definitions(${BINARY_NAME} PRIVATE IMGUI_IMPL_VULKAN_USE_VOLK)
   endif()
 
 
@@ -410,7 +409,8 @@ if(VULKANENGINE_FETCH_DEPS)
     simdjson::simdjson
   )
 else()
-  list(APPEND lib_list vulkan)
+  # Nix: volk comes from nixpkgs (vulkan-volk); libvulkan is NOT linked
+  list(APPEND lib_list volk::volk)
 endif()
 
 addBinary (

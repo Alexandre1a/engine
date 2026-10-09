@@ -15,12 +15,12 @@
 #include <stdexcept>
 #include <cstdint>
 
-#include <vulkan/vulkan.h>
+#include <volk.h>
 #include <vulkan/vulkan_core.h>
 #include <vulkan/vk_enum_string_helper.h>
 #include <vk_mem_alloc.h>
 
-#define GLFW_INCLUDE_VULKAN
+#define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
 #define GLM_ENABLE_EXPERIMENTAL

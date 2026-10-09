@@ -624,6 +624,7 @@ void Engine::initVulkan() {
   #ifdef DEBUG
   _logger.logRAM(ENGINE, EINIT, "Initializing Vulkan...");
   #endif
+  volkInitialize();
   vkb::InstanceBuilder builder;
 
   // Create a basic VK instance, with debuging features if compiled in debug mode
@@ -638,6 +639,8 @@ void Engine::initVulkan() {
   // Grab the instance
   _instance       = vkbInst.instance;
   _debugMessenger = vkbInst.debug_messenger;
+
+  volkLoadInstance(_instance);
 
   // Create the surface
   if (glfwCreateWindowSurface(_instance, window, nullptr, & _surface) != VK_SUCCESS) {
@@ -768,6 +771,8 @@ void Engine::initVulkan() {
 
     vkGetDeviceQueue(_device, _graphicsQueueFamily, 0, &_graphicsQueue);
   }
+
+  volkLoadDevice(_device);
 
   VmaAllocatorCreateInfo  allocatorInfo = {
     .flags            = VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT,
