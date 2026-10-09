@@ -774,10 +774,16 @@ void Engine::initVulkan() {
 
   volkLoadDevice(_device);
 
+  VmaVulkanFunctions vmaFuncs{
+    .vkGetInstanceProcAddr = vkGetInstanceProcAddr, // Volk pointers
+    .vkGetDeviceProcAddr   = vkGetDeviceProcAddr
+  };
+
   VmaAllocatorCreateInfo  allocatorInfo = {
     .flags            = VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT,
     .physicalDevice   = _choosenGPU,
     .device           = _device,
+    .pVulkanFunctions = &vmaFuncs,
     .instance         = _instance
   };
 

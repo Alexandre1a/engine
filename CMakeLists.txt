@@ -85,6 +85,7 @@ endif()
 # Same in every mode: no link-time dependency on libvulkan, all Vulkan
 # functions come from volk (otherwise vk*KHR aliases are undefined at link).
 set(ENGINE_EXTRA_DEFINITIONS
+  GLFW_INCLUDE_NONE
   VK_NO_PROTOTYPES
   VMA_STATIC_VULKAN_FUNCTIONS=0
   VMA_DYNAMIC_VULKAN_FUNCTIONS=1
