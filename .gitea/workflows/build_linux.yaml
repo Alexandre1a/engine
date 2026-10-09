@@ -46,7 +46,7 @@ jobs:
         run: |
           curl \
             -H "Title: [Routine] Shaders" \
-            -d "Build finished (nix: ${{ needs.nix.result }}, release: ${{ needs.release.result }})" \
+            -d "Build finished" \
             https://ntfy.alexdelcamp.fr/FlakeBuild
 
   # ---------------------------------------------------------------------------
@@ -68,7 +68,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            git ca-certificates nodejs \
+            git ca-certificates nodejs curl \
             build-essential cmake ninja-build pkg-config \
             libwayland-dev libwayland-bin wayland-protocols libxkbcommon-dev \
             libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev
@@ -153,11 +153,11 @@ jobs:
           name: VulkanEngine-${{ matrix.variant }}-linux-x86_64
           path: VulkanEngine-${{ matrix.variant }}-linux-x86_64.tar.gz
       - name: Notify progress
-        if: always()
+        if: failure()
         run: |
           curl \
             -H "Title: [Routine] Engine-${{ matrix.variant }} build" \
-            -d "Build finished (nix: ${{ needs.nix.result }}, release: ${{ needs.release.result }})" \
+            -d "Build failed (nix: ${{ needs.nix.result }}, release: ${{ needs.release.result }})" \
             https://ntfy.alexdelcamp.fr/FlakeBuild
 
   # ---------------------------------------------------------------------------
