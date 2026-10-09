@@ -12,6 +12,8 @@
 #include <chrono>
 #include <thread>
 #include <fmt/base.h>
+#include <fmt/format.h>
+#include <fmt/chrono.h>
 #include <stdexcept>
 #include <cstdint>
 
