@@ -41,6 +41,14 @@ jobs:
           name: shaders
           path: build/engine/shaders
 
+      - name: Notify progress
+        if: always()
+        run: |
+          curl \
+            -H "Title: [Routine] Shaders" \
+            -d "Build finished (nix: ${{ needs.nix.result }}, release: ${{ needs.release.result }})" \
+            https://ntfy.alexdelcamp.fr/FlakeBuild
+
   # ---------------------------------------------------------------------------
   # 2. Debian 12 builds: portable (static) and bundle (bin/ + lib/)
   #    Built on glibc 2.36 => runs on Debian 12 and anything newer.
@@ -144,6 +152,13 @@ jobs:
         with:
           name: VulkanEngine-${{ matrix.variant }}-linux-x86_64
           path: VulkanEngine-${{ matrix.variant }}-linux-x86_64.tar.gz
+      - name: Notify progress
+        if: always()
+        run: |
+          curl \
+            -H "Title: [Routine] Engine-${{ matrix.variant }} build" \
+            -d "Build finished (nix: ${{ needs.nix.result }}, release: ${{ needs.release.result }})" \
+            https://ntfy.alexdelcamp.fr/FlakeBuild
 
   # ---------------------------------------------------------------------------
   notify:
