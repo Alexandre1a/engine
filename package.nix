@@ -9,6 +9,7 @@
 , glm
 , vulkan-headers
 , vulkan-loader
+, vulkan-volk
 , vulkan-utility-libraries
 , vulkan-memory-allocator
 , vk-bootstrap
@@ -17,6 +18,7 @@
 , glslang
 , shader-slang
 , simdjson
+, patchelf
 }:
 
 let
@@ -64,6 +66,7 @@ stdenv.mkDerivation {
     glfw3
     glm
     vulkan-headers
+    vulkan-volk
     vulkan-loader
     vulkan-utility-libraries
     vk-bootstrap
@@ -79,6 +82,10 @@ stdenv.mkDerivation {
     "-DFETCHCONTENT_SOURCE_DIR_FASTGLTF=${fastgltf}"
     "-DFETCHCONTENT_FULLY_DISCONNECTED=ON"
   ];
+
+  postFixup = ''
+      patchelf --add-rpath ${lib.makeLibraryPath [ vulkan-loader ]} $out/bin/engine
+  '';
 
   installPhase = ''
     runHook preInstall
