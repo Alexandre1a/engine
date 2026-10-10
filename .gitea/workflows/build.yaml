@@ -1,9 +1,9 @@
 name: Build VulkanEngine
 
 on:
-  #push:
-  #  branches:
-  #    - vkguide
+  push:
+    branches:
+      - vkguide
   pull_request:
   workflow_dispatch:
   schedule:
