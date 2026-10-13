@@ -1226,6 +1226,7 @@ void Engine::initImgui() {
     .Instance             = _instance,
     .PhysicalDevice       = _choosenGPU,
     .Device               = _device,
+    .QueueFamily          = _graphicsQueueFamily,
     .Queue                = _graphicsQueue,
     .DescriptorPool       = imguiPool,
     .MinImageCount        = 3,
