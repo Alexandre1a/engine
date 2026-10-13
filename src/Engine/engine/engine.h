@@ -129,6 +129,7 @@ class Engine {
     // Sum things
     int prevID = 0;
     int meshIndex = 0;
+    RunTimer timer;
 
     // Mesh
     VkPipelineLayout          _meshPipelineLayout;
@@ -561,7 +562,6 @@ void Engine::run() {
   // It should display at the end, alongside engine runtime
   #ifdef DEBUG
   _logger.logAll(ENGINE, EINFO,"Running...");
-  RunTimer timer;
   timer.startTimer();
   #endif
   bool stopRendering = false;
@@ -1896,6 +1896,7 @@ void Engine::buildImgui() {
 		// Etc...
 		ImGui::TextWrapped("GPU memory usage : %.2f KiB", _gpuMemusage/1024.0f);
 		ImGui::TextWrapped("Swapchain dimensions : %ix%i", _swapchainExtent.width, _swapchainExtent.height);
+		ImGui::TextWrapped("Runtime: %i seconds", timer.endTimer());
 		if(ImGui::Button("Crash (debug)")) {
 		  _logger.logFatal(ENGINE, "Crash ! (debug)");
 		}
