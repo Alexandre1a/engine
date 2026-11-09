@@ -55,6 +55,7 @@
           fmt
           cli11
           simdjson
+          platform-folders
           glm
           nlohmann_json
           tinyobjloader

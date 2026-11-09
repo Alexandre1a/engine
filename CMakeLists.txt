@@ -172,6 +172,7 @@ else()
   find_package( VulkanMemoryAllocator CONFIG REQUIRED )
   find_package( CLI11 REQUIRED )
   find_package( simdjson REQUIRED )
+  find_package( platform_folders REQUIRED )
 endif()
 
 # fastgltf because it's not in nixpkgs (declared after the switch above so it
@@ -260,7 +261,7 @@ function ( addBinary BINARY_NAME )
       RUNTIME_OUTPUT_DIRECTORY
         ${CMAKE_BINARY_DIR}/${BINARY_NAME}
       CXX_STANDARD
-        20 # C++ 20
+        23 # C++ 23
       CXX_STANDARD_REQUIRED
         ON
       CXX_EXTENSIONS
@@ -409,6 +410,7 @@ list(
   vk-bootstrap
   CLI11::CLI11
   fastgltf
+  sago::platform_folders
 )
 
 if(VULKANENGINE_FETCH_DEPS)

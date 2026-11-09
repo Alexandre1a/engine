@@ -16,6 +16,7 @@
 #include <fmt/chrono.h>
 #include <stdexcept>
 #include <cstdint>
+#include <sago/platform_folders.h>
 
 #include <volk.h>
 #include <vulkan/vulkan_core.h>

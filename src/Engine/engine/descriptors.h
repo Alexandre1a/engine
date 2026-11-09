@@ -27,6 +27,42 @@ struct DescriptorLayoutBuilder {
   );
 };
 
+struct DescriptorAllocatorGrowable {
+  public:
+    struct PoolSizeRatio {
+      VkDescriptorType type;
+      float ratio;
+    };
+
+    void init(
+      VkDevice device,
+      uint32_t initialSets,
+      std::span<PoolSizeRatio> poolRatios
+    );
+
+    void clearPools(VkDevice device);
+
+    void destroyPools(VkDevice device);
+
+    VkDescriptorSet allocate(
+      VkDevice device,
+      VkDescriptorSetLayout layout,
+      void* pNext = nullptr
+    );
+  private:
+    VkDescriptorPool getPool(VkDevice device);
+    VkDescriptorPool createPool(
+      VkDevice device,
+      uint32_t setCount,
+      std::span<PoolSizeRatio> poolRatios
+    );
+
+    std::vector<PoolSizeRatio> ratios;
+    std::vector<VkDescriptorPool> fullPools;
+    std::vector<VkDescriptorPool> readyPools;
+    uint32_t setsPerPool;
+};
+
 struct DescriptorAllocator {
   struct PoolSizeRatio {
     VkDescriptorType type;
@@ -225,6 +261,20 @@ VkDescriptorSet DescriptorAllocator::allocate(
   );
 
   return ds;
+}
+
+VkDescriptorPool DescriptorAllocatorGrowable::getPool(
+  VkDevice device
+) {
+  VkDescriptorPool newPool;
+  if (readyPools.size() != 0) {
+    newPool = readyPools.back();
+    readyPools.pop_back();
+  } else {
+
+  }
+
+  return newPool; // temporary but should be this
 }
 
 

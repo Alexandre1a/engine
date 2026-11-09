@@ -7,6 +7,7 @@
 #define PIPELINES_H
 // Normal header
 
+#include "Common/Logger.h"
 #include "Common/Types.h"
 #include <cstddef>
 #include <cstdint>
@@ -100,7 +101,7 @@ bool vkutil::loadShaderModule(
   VkShaderModule* outShaderModule
 ) {
   #ifdef DEBUG
-  fmt::println("[Engine:Utils] Loading shader located at {}...", filePath);
+  logger.logConsole(LogModule::ENGINE, LogLevel::EINFO, "Loading shader located at {}...", filePath);
   #endif
   // Open the file, with the cursor at the end
   std::ifstream file(
@@ -148,7 +149,7 @@ bool vkutil::loadShaderModule(
   *outShaderModule = shaderModule;
 
   #ifdef DEBUG
-  fmt::println("[Engine:Utils] Shader loaded from {} and size {}", filePath, fileSize);
+  logger.logRAM(LogModule::ENGINE, LogLevel::EINFO, "Shader loaded from {} and size {} KiB", filePath, (float)fileSize/1000);
   #endif
 
   return true;

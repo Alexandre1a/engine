@@ -3,7 +3,7 @@
 // Normal header
 
 // Current progress
-// 3 - Graphics Pipeline - Blending
+// 4 - Textures and Engine Architecture - Descriptor Abstractions
 // Currently rewriting render images
 // Todo:
 // Switch C style types to C++ ones (vk::)
@@ -301,7 +301,7 @@ void Engine::init() {
   if (infile.good()) {
     std::string sLine;
     std::getline(infile, sLine);
-    _logger.logAll(ENGINE, EINFO, "Current Licence : {}", sLine);
+    _logger.logAll(ENGINE, EINFO, "Current License : {}", sLine);
   }
   #endif
 
@@ -1780,7 +1780,7 @@ void Engine::createSwapchain(
         .colorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR
       }
     )
-    .set_desired_present_mode(VK_PRESENT_MODE_FIFO_KHR)
+    .set_desired_present_mode(VK_PRESENT_MODE_MAILBOX_KHR)
     // FIFO = VSync
     // Mailbox = Unapped
     .set_desired_extent(width, height)

@@ -19,6 +19,7 @@
 , shader-slang
 , simdjson
 , patchelf
+, platform-folders
 }:
 
 let
@@ -74,6 +75,7 @@ stdenv.mkDerivation {
     fmt
     cli11
     simdjson
+    platform-folders
   ];
 
   cmakeFlags = [
