@@ -216,9 +216,8 @@ void Logger::logDisk(
   std::ofstream logFile ("log.txt", std::ios::out | std::ios::app);
 
   if (!logFile.good()) {
-    std::ofstream logFile ( format("{}/engine/log.txt", sago::getStateDir()), std::ios::out | std::ios::app);
     // Todo, make it not stop, and handle XDG spec
-    fmt::println("Failed to open logfile, fallbacking to XDG spec.");
+    throw std::runtime_error("Failed to open logfile !");
   }
 
   // Create a temporary buffer
