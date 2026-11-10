@@ -153,9 +153,13 @@ if(VULKANENGINE_FETCH_DEPS)
     GIT_REPOSITORY https://github.com/simdjson/simdjson.git
     GIT_TAG v3.10.1)
 
+  FetchContent_Declare(platform-folders
+    GIT_REPOSITORY https://github.com/sago007/PlatformFolders
+    GIT_TAG 4.3.0)
+
   # Vulkan headers first: vk-bootstrap and volk pick up Vulkan::Headers
   FetchContent_MakeAvailable(VulkanHeaders VulkanUtilityLibraries)
-  FetchContent_MakeAvailable(volk VMA glfw vk-bootstrap fmt CLI11 glm simdjson)
+  FetchContent_MakeAvailable(volk VMA glfw vk-bootstrap fmt CLI11 glm simdjson platform-folders)
 
   target_link_libraries(volk PUBLIC Vulkan::Headers)
 

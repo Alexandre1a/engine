@@ -15,7 +15,9 @@ enum class LogModule {
   ENGINE,
   RENDERER,
   GLFW,
-  CLEANUP
+  CLEANUP,
+  DESCRIPTOR_LAYOUT,
+  DESCRIPTOR_BUILDER
 };
 
 enum class LogLevel {
@@ -366,6 +368,8 @@ std::string_view Logger::moduleToString(LogModule m) {
     case RENDERER:  return "Renderer";
     case GLFW:      return "GLFW";
     case CLEANUP:   return "CLEANUP";
+    case DESCRIPTOR_LAYOUT: return "DescriptorLayout";
+    case DESCRIPTOR_BUILDER: return "DescriptorBuilder";
     default:        return "Unkown";
   }
 }

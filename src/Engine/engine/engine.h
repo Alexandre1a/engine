@@ -1025,7 +1025,7 @@ void Engine::initCommands() {
 
   _mainDeletionQueue.pushFunction([this]() {
     #ifdef DEBUG
-    _logger.logConsole(CLEANUP, EINFO, "Command pools (immediate");
+    _logger.logConsole(CLEANUP, EINFO, "Command pools (immediate)");
     #endif
     vkDestroyCommandPool(
       _device,
