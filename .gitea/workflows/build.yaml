@@ -12,7 +12,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container: git.alexdelcamp.fr/alexandre1a/flake-actions:latest
+    container: git.alexdelcamp.fr/alexandre1a/nix-runner:latest
 
     steps:
       - name: Checkout (avec submodules récursifs)
