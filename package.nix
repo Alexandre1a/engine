@@ -31,9 +31,9 @@ let
     hash = "sha256-nPkVMrve1+04XRpSswBqjlSurliCFBRxR8Zxy4xZ5pE=";
   };
   imgui = fetchgit {
-      url = "https://git.alexdelcamp.fr/Alexandre1a/imgui.git";
-      rev = "d7cce3ad5070bbdbbd7a39335c0c1e90071211d0";
-      hash = "sha256-2v085YFc17aj96YlOc4Fp8sJUHUmjRU8X54FnuqKrgc=";
+      url = "https://git.alexdelcamp.fr/alexandre1a/imgui.git";
+      rev = "4fa1fde0b42866271b67d841ca3a918ea2b1bbe0";
+      hash = "sha256-q0wtzr5so7t+jilgL8FX/vnBSuN2l3qjJApIRZi56Hk==";
   };
 in
 stdenv.mkDerivation {
