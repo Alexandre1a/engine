@@ -11,8 +11,8 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
-    container: git.alexdelcamp.fr/alexandre_1a/flake-actions:latest
+    runs-on: ubuntu-latest
+    container: git.alexdelcamp.fr/alexandre1a/flake-actions:latest
 
     steps:
       - name: Checkout (avec submodules récursifs)
