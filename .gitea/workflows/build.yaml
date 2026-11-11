@@ -1,4 +1,4 @@
-name: Build VulkanEngine
+name: Build VulkanEngine Nix
 
 on:
   push:

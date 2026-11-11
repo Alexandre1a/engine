@@ -1,4 +1,4 @@
-name: Build VulkanEngine
+name: Build VulkanEngine Linux
 
 on:
   push:
