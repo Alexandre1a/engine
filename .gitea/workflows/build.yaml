@@ -49,6 +49,6 @@ jobs:
         if: always()
         run: |
           curl \
-          -H "Title: [Routine] VulkanEngine build" \
+          -H "Title: [Routine] VulkanEngine build for Nix" \
           -d "Build finished (status: ${{ job.status }})" \
           https://ntfy.alexdelcamp.fr/FlakeBuild

@@ -46,7 +46,7 @@ jobs:
         run: |
           curl \
             -H "Title: [Routine] Shaders" \
-            -d "Build finished" \
+            -d "Build finished for Linux release" \
             https://ntfy.alexdelcamp.fr/FlakeBuild
 
   # ---------------------------------------------------------------------------
@@ -267,6 +267,6 @@ jobs:
       - name: Notify routine
         run: |
           curl \
-            -H "Title: [Routine] VulkanEngine build" \
+            -H "Title: [Routine] VulkanEngine build for Linux" \
             -d "Build finished (nix: ${{ needs.nix.result }}, release: ${{ needs.release.result }})" \
             https://ntfy.alexdelcamp.fr/FlakeBuild
