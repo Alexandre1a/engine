@@ -161,6 +161,11 @@ if(VULKANENGINE_FETCH_DEPS)
   FetchContent_MakeAvailable(VulkanHeaders VulkanUtilityLibraries)
   FetchContent_MakeAvailable(volk VMA glfw vk-bootstrap fmt CLI11 glm simdjson platform-folders)
 
+  # PlatformFolders only exposes <platform_folders.h> in the build tree;
+  # the Nix package installs it as <sago/platform_folders.h>. Make both work.
+  target_include_directories(platform_folders SYSTEM INTERFACE
+    ${platform-folders_SOURCE_DIR})
+
   target_link_libraries(volk PUBLIC Vulkan::Headers)
 
   add_library(vk_utility_headers INTERFACE)
