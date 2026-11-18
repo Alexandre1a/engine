@@ -58,7 +58,7 @@ class Engine {
 
     GLFWwindow    *window         { nullptr };
 
-    uint32_t _gpuMemusage;
+    uint64_t _gpuMemusage { 0 };
 
     //  Vulkan specific class members
     VkInstance                _instance;
@@ -609,7 +609,7 @@ void Engine::run() {
     logger.clear();
   }
   #ifdef DEBUG
-  _logger.logImportant(ENGINE, EINFO, "Engine has finished running after {} seconds!", timer.endTimer());
+  _logger.logImportant(ENGINE, EINFO, "Engine has finished running after {}", timer.endTimerFormatted());
   #endif
 }
 
@@ -1896,7 +1896,7 @@ void Engine::buildImgui() {
 		// Etc...
 		ImGui::TextWrapped("GPU memory usage : %.2f KiB", _gpuMemusage/1024.0f);
 		ImGui::TextWrapped("Swapchain dimensions : %ix%i", _swapchainExtent.width, _swapchainExtent.height);
-		ImGui::TextWrapped("Runtime: %i seconds", timer.endTimer());
+		ImGui::TextWrapped("Runtime: %s", timer.endTimerFormatted().c_str());
 		if(ImGui::Button("Crash (debug)")) {
 		  _logger.logFatal(ENGINE, "Crash ! (debug)");
 		}
