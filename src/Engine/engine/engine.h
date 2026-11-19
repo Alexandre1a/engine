@@ -4,6 +4,7 @@
 
 // Current progress
 // 4 - Textures and Engine Architecture - Descriptor Abstractions
+// Uh, finished the Allocator Growable, stopped at the Descriptor Writer
 // Currently rewriting render images
 // Todo:
 // Switch C style types to C++ ones (vk::)

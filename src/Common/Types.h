@@ -122,7 +122,7 @@ struct EngineConfig {
 };
 
 // "Global" ? (I hope so) logger
-Logger logger;
+// Logger logger;
 
 
 #endif

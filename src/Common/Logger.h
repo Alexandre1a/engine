@@ -1,8 +1,3 @@
-/*
-  Todo:
-  The timestamp is not in localtime,
-  fix or disclaim
-*/
 #ifndef LOGGER_H
 #define LOGGER_H
 
@@ -17,7 +12,8 @@ enum class LogModule {
   GLFW,
   CLEANUP,
   DESCRIPTOR_LAYOUT,
-  DESCRIPTOR_BUILDER
+  DESCRIPTOR_BUILDER, // Kept there for legacy reasons, might delete when unused
+  DESCRIPTOR_ALLOCATOR
 };
 
 enum class LogLevel {
@@ -118,6 +114,7 @@ class Logger {
     );
 };
 
+inline Logger logger;
 #endif // End of header
 
 
@@ -370,6 +367,7 @@ std::string_view Logger::moduleToString(LogModule m) {
     case CLEANUP:   return "CLEANUP";
     case DESCRIPTOR_LAYOUT: return "DescriptorLayout";
     case DESCRIPTOR_BUILDER: return "DescriptorBuilder";
+    case DESCRIPTOR_ALLOCATOR: return "DescriptorAllocator";
     default:        return "Unkown";
   }
 }

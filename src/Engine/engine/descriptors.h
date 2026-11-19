@@ -2,12 +2,15 @@
 #define DESCRIPTORS_H
 // Header
 // Other includes
+#include "Common/Logger.h"
 #include "Common/Types.h"
 #include <cstdint>
 #include <fmt/base.h>
 #include <span>
 #include <vulkan/vulkan_core.h>
 
+// Tweak this value if required
+#define MAX_SETS_PER_POOLS 4092
 
 struct DescriptorLayoutBuilder {
   std::vector<VkDescriptorSetLayoutBinding> bindings;
@@ -104,7 +107,7 @@ void DescriptorLayoutBuilder::addBinding(
   VkDescriptorType type
 ){
   #ifdef DEBUG
-  fmt::println("[DescriptorLayoutBuilder] Adding a descriptor set binding...");
+  logger.logConsole(LogModule::DESCRIPTOR_LAYOUT, LogLevel::EINFO, "Adding a descriptor set binding...");
   #endif
   VkDescriptorSetLayoutBinding newBind {
     .binding          = binding,
@@ -114,19 +117,19 @@ void DescriptorLayoutBuilder::addBinding(
 
   bindings.push_back(newBind);
   #ifdef DEBUG
-  fmt::println("[DescriptorLayoutBuilder] Descriptor set binding added !");
+  logger.logConsole(LogModule::DESCRIPTOR_LAYOUT, LogLevel::EINFO, "Descriptor set binding added !");
   #endif
 }
 
 void DescriptorLayoutBuilder::clear() {
   #ifdef DEBUG
-  fmt::println("[DescriptorLayoutBuilder] Clearing a descriptor set...");
+  logger.logConsole(LogModule::DESCRIPTOR_LAYOUT, LogLevel::EINFO, "Clearing a descriptor set...");
   #endif
 
   bindings.clear();
 
   #ifdef DEBUG
-  fmt::println("[DescriptorLayoutBuilder] Descriptor set cleared !");
+  logger.logConsole(LogModule::DESCRIPTOR_LAYOUT, LogLevel::EINFO, "Descriptor set cleared !");
   #endif
 }
 
@@ -137,7 +140,7 @@ VkDescriptorSetLayout DescriptorLayoutBuilder::build (
   VkDescriptorSetLayoutCreateFlags flags
 ) {
   #ifdef DEBUG
-  fmt::println("[DescriptorLayoutBuilder] Building a descriptor set...");
+  logger.logConsole(LogModule::DESCRIPTOR_LAYOUT, LogLevel::EINIT, "Building a descriptor set...");
   #endif
 
   for (auto& b : bindings) {
@@ -164,7 +167,7 @@ VkDescriptorSetLayout DescriptorLayoutBuilder::build (
     )
   );
   #ifdef DEBUG
-  fmt::println("[DescriptorLayoutBuilder] Descriptor set built !");
+  logger.logConsole(LogModule::DESCRIPTOR_LAYOUT, LogLevel::EINIT, "Descriptor set built !");
   #endif
   return  set;
 }
@@ -175,7 +178,7 @@ void DescriptorAllocator::initPool(
   std::span<PoolSizeRatio> poolRatios
 ) {
   #ifdef DEBUG
-  fmt::println("[DescriptorAllocator] Initializing a new pool..");
+  logger.logConsole(LogModule::DESCRIPTOR_BUILDER, LogLevel::EINIT, "Initializing a new pool..");
   #endif
   std::vector<VkDescriptorPoolSize> poolSizes;
 
@@ -201,7 +204,7 @@ void DescriptorAllocator::initPool(
     &pool
   );
   #ifdef DEBUG
-  fmt::println("[DescriptorAllocator] Descriptor pool initialized...");
+  logger.logConsole(LogModule::DESCRIPTOR_BUILDER, LogLevel::EINIT, "Descriptor pool initialized !");
   #endif
 }
 
@@ -266,17 +269,184 @@ VkDescriptorSet DescriptorAllocator::allocate(
 VkDescriptorPool DescriptorAllocatorGrowable::getPool(
   VkDevice device
 ) {
+  #ifdef DEBUG
+  logger.logConsole(LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EINFO, "Choosing a pool...");
+  #endif
   VkDescriptorPool newPool;
   if (readyPools.size() != 0) {
     newPool = readyPools.back();
     readyPools.pop_back();
   } else {
+    #ifdef DEBUG
+    logger.logConsole(LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EINFO, "All pools full, creating another one !"); // Aaah almost almost
+    #endif
+    // Yo aah need to create a new pool
+    newPool = createPool(device, setsPerPool, ratios);
 
+    setsPerPool = setsPerPool * 1.5; // Increases the sets per pools
+    if ( setsPerPool > MAX_SETS_PER_POOLS ) {
+      setsPerPool = MAX_SETS_PER_POOLS; // Caps the max sets
+    }
   }
 
-  return newPool; // temporary but should be this
+  #ifdef DEBUG
+  logger.logConsole(LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EINFO, "Pool chosen !");
+  #endif
+  return newPool;
 }
 
+VkDescriptorPool DescriptorAllocatorGrowable::createPool(
+  VkDevice device,
+  uint32_t setCount,
+  std::span<PoolSizeRatio> poolRatios
+) {
+  #ifdef DEBUG
+  logger.logConsole(
+    LogModule::DESCRIPTOR_ALLOCATOR,
+    LogLevel::EINFO,
+    "Creating a new pool"
+  );
+  #endif
+  std::vector<VkDescriptorPoolSize> poolSizes;
+  for( PoolSizeRatio ratio : poolRatios ) {
+    poolSizes.push_back( VkDescriptorPoolSize {
+      .type = ratio.type,
+      .descriptorCount = uint32_t( ratio.ratio * setCount )
+    });
+  }
+
+  VkDescriptorPoolCreateInfo poolInfo = {
+    .sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
+    .flags         = 0,
+    .maxSets       = setCount,
+    .poolSizeCount = (uint32_t)poolSizes.size(),
+    .pPoolSizes    = poolSizes.data()
+  };
+
+  VkDescriptorPool newPool;
+  vkCreateDescriptorPool(
+    device,
+    &poolInfo,
+    nullptr,
+    &newPool
+  );
+
+  #ifdef DEBUG
+  logger.logConsole(
+    LogModule::DESCRIPTOR_ALLOCATOR,
+    LogLevel::EINFO,
+    "Pool created !"
+  );
+  #endif
+  // Never forget, return always last !
+  return newPool;
+}
+
+void DescriptorAllocatorGrowable::init(
+  VkDevice device,
+  uint32_t initialSets,
+  std::span<PoolSizeRatio> poolRatios
+) {
+  #ifdef DEBUG
+  logger.logConsole(LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EINIT, "Initialising the allocator...");
+  #endif
+  ratios.clear();
+
+  for ( auto r : poolRatios ) {
+    ratios.push_back(r);
+  }
+  VkDescriptorPool newPool = createPool(
+    device,
+    initialSets,
+    poolRatios
+  );
+
+  setsPerPool = initialSets * 1.5; // Grows it for next allocation
+
+  readyPools.push_back(newPool);
+
+  #ifdef DEBUG
+  logger.logConsole(LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EINIT, "Allocator initialised !");
+  #endif
+}
+
+void DescriptorAllocatorGrowable::destroyPools(
+  VkDevice device
+) {
+  #ifdef DEBUG
+  logger.logConsole(LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EINFO, "Destroying all (?) pools...");
+  #endif
+  for( auto p : readyPools ) {
+    vkDestroyDescriptorPool(
+      device,
+      p,
+      nullptr
+    );
+  }
+
+  readyPools.clear();
+
+  for( auto p : fullPools ) {
+    vkDestroyDescriptorPool(
+      device,
+      p,
+      nullptr
+    );
+  }
+
+  fullPools.clear();
+
+  #ifdef DEBUG
+  logger.logConsole(LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EINFO, "All pools destroyed !");
+  #endif
+}
+
+VkDescriptorSet DescriptorAllocatorGrowable::allocate(
+  VkDevice device,
+  VkDescriptorSetLayout layout,
+  void *pNext
+) {
+  #ifdef DEBUG
+  logger.logConsole(LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EINFO, "Allocating a pool...");
+  #endif
+  // Create or get the pool to use
+  VkDescriptorPool poolToUse = getPool(device);
+
+  VkDescriptorSetAllocateInfo allocInfo = {
+    .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+    .pNext = pNext,
+    .descriptorPool = poolToUse,
+    .descriptorSetCount = 1,
+    .pSetLayouts = &layout
+  };
+
+  VkDescriptorSet ds; // ds is short for Descriptor Set
+  VkResult result = vkAllocateDescriptorSets(
+    device,
+    &allocInfo,
+    &ds
+  );
+
+  // Oops, failed
+  if (result == VK_ERROR_OUT_OF_POOL_MEMORY || result == VK_ERROR_FRAGMENTED_POOL) {
+    #ifdef DEBUG
+    logger.logConsole(LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EERROR, "Failed to allocate pool, retrying...");
+    #endif
+    fullPools.push_back(poolToUse);
+
+    poolToUse = getPool(device);
+
+    allocInfo.descriptorPool = poolToUse;
+
+    VK_CHECK( vkAllocateDescriptorSets(device, &allocInfo, &ds));
+  }
+
+  readyPools.push_back(poolToUse);
+  #ifdef DEBUG
+  logger.logConsole(LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EINFO, "Pool allocated !");
+  #endif
+  return ds;
+}
 
 #endif
 #endif
