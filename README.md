@@ -12,7 +12,9 @@ You can build it yourself, using two methods:
 1- Use a devenv, and cmake  
 2- Use nix build  
 
-Or you can grab an artefact from the actions tab (currently broken).
+Or you can grab an artefact from the actions tab.
+
+Don't forget to grab the imgui.ini for layout, as the log tab seems to be bugged on Floating WMs (KDE/XFCE)
 
 ## Usage
 All runtime documentation is included in the program, just launch it witout any arguments, or with the `-h` flag to see how to use it.  

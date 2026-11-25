@@ -16,46 +16,42 @@
 #include <vulkan/vulkan_core.h>
 
 namespace vkutil {
-  bool loadShaderModule(
-    const char* filePath,
-    VkDevice device,
-    VkShaderModule* outShaderModule
-  );
+bool loadShaderModule(
+  const char* filePath,
+  VkDevice device,
+  VkShaderModule* outShaderModule
+);
 };
 
 class PipelineBuilder {
   public:
-    std::vector<VkPipelineShaderStageCreateInfo>    _shaderStages;
+    std::vector<VkPipelineShaderStageCreateInfo> _shaderStages;
 
-    VkPipelineInputAssemblyStateCreateInfo          _inputAssembly;
-    VkPipelineRasterizationStateCreateInfo          _rasterizer;
-    VkPipelineColorBlendAttachmentState             _colorBlendAttachment;
-    VkPipelineMultisampleStateCreateInfo            _multisampling;
-    VkPipelineLayout                                _pipelineLayout;
-    VkPipelineDepthStencilStateCreateInfo           _depthStencil;
-    VkPipelineRenderingCreateInfo                   _renderInfo;
-    VkFormat                                        _colorAttachmentFormat;
+    VkPipelineInputAssemblyStateCreateInfo _inputAssembly;
+    VkPipelineRasterizationStateCreateInfo _rasterizer;
+    VkPipelineColorBlendAttachmentState _colorBlendAttachment;
+    VkPipelineMultisampleStateCreateInfo _multisampling;
+    VkPipelineLayout _pipelineLayout;
+    VkPipelineDepthStencilStateCreateInfo _depthStencil;
+    VkPipelineRenderingCreateInfo _renderInfo;
+    VkFormat _colorAttachmentFormat;
 
-    PipelineBuilder() { clear(); }
+    PipelineBuilder() {
+      clear();
+    }
 
     void clear();
 
-    VkPipeline buildPipeline(
-      VkDevice device
-    );
+    VkPipeline buildPipeline(VkDevice device);
 
     void setShaders(
       VkShaderModule vertexShader,
       VkShaderModule fragmentShader
     );
 
-    void setInputTopology(
-      VkPrimitiveTopology topology
-    );
+    void setInputTopology(VkPrimitiveTopology topology);
 
-    void setPolygonMode(
-      VkPolygonMode mode
-    );
+    void setPolygonMode(VkPolygonMode mode);
 
     void setCullMode(
       VkCullModeFlags cullMode,
@@ -68,13 +64,9 @@ class PipelineBuilder {
     void enableBlendingAlphaBlend();
     void disableBlending();
 
-    void setColorAttachmentFormat(
-      VkFormat format
-    );
+    void setColorAttachmentFormat(VkFormat format);
 
-    void setDepthFormat(
-      VkFormat format
-    );
+    void setDepthFormat(VkFormat format);
 
     void disableDepthtest();
     void enableDepthtest(
@@ -87,13 +79,13 @@ class PipelineBuilder {
 
 #ifdef PIPELINES_IMPL
 #ifndef PIPELINES_IMPL_H
-#define PIPELINES_IMPL_H
-// Implementation
-// Imports
-#include <fstream>
+  #define PIPELINES_IMPL_H
+  // Implementation
+  // Imports
+  #include <fstream>
 
-// Custom imports
-#include "initializers.h"
+  // Custom imports
+  #include "initializers.h"
 
 bool vkutil::loadShaderModule(
   const char* filePath,
@@ -101,13 +93,15 @@ bool vkutil::loadShaderModule(
   VkShaderModule* outShaderModule
 ) {
   #ifdef DEBUG
-  logger.logConsole(LogModule::ENGINE, LogLevel::EINFO, "Loading shader located at {}...", filePath);
+  logger.logConsole(
+    LogModule::ENGINE,
+    LogLevel::EINFO,
+    "Loading shader located at {}...",
+    filePath
+  );
   #endif
   // Open the file, with the cursor at the end
-  std::ifstream file(
-    filePath,
-    std::ios::ate | std::ios::binary
-  );
+  std::ifstream file(filePath, std::ios::ate | std::ios::binary);
 
   if (!file.is_open()) {
     return false;
@@ -118,7 +112,7 @@ bool vkutil::loadShaderModule(
   size_t fileSize = (size_t)file.tellg();
 
   // Allocate a big enough vector to suit SPIR-V
-  std::vector<uint32_t> buffer(fileSize/ sizeof(uint32_t));
+  std::vector<uint32_t> buffer(fileSize / sizeof(uint32_t));
 
   file.seekg(0); // Put the cursor at the begining
 
@@ -128,28 +122,32 @@ bool vkutil::loadShaderModule(
   file.close();
 
   // Create the shader module
-  VkShaderModuleCreateInfo createInfo {
-    .sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
-    .pNext    = nullptr,
+  VkShaderModuleCreateInfo createInfo{
+    .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+    .pNext = nullptr,
     .codeSize = buffer.size() * sizeof(uint32_t), // Convert to bytes
-    .pCode    = buffer.data()
+    .pCode = buffer.data()
   };
 
   // Check that everything went well
   VkShaderModule shaderModule;
 
-  if (vkCreateShaderModule(
-    device,
-    &createInfo,
-    nullptr,
-    &shaderModule
-  ) != VK_SUCCESS){
+  if (
+    vkCreateShaderModule(device, &createInfo, nullptr, &shaderModule) !=
+    VK_SUCCESS
+  ) {
     return false;
   }
   *outShaderModule = shaderModule;
 
   #ifdef DEBUG
-  logger.logRAM(LogModule::ENGINE, LogLevel::EINFO, "Shader loaded from {} and size {} KiB", filePath, (float)fileSize/1000);
+  logger.logRAM(
+    LogModule::ENGINE,
+    LogLevel::EINFO,
+    "Shader loaded from {} and size {} KiB",
+    filePath,
+    (float)fileSize / 1000
+  );
   #endif
 
   return true;
@@ -180,9 +178,7 @@ void PipelineBuilder::clear() {
     .sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO
   };
 
-  _renderInfo = {
-    .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO
-  };
+  _renderInfo = {.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};
 
   _shaderStages.clear();
 
@@ -191,7 +187,7 @@ void PipelineBuilder::clear() {
   #endif
 }
 
-VkPipeline PipelineBuilder::buildPipeline (
+VkPipeline PipelineBuilder::buildPipeline(
   VkDevice device
 ) {
   #ifdef DEBUG
@@ -199,18 +195,18 @@ VkPipeline PipelineBuilder::buildPipeline (
   #endif
   // Make the viewport state from our stored viewport and scissor
   // This makes it that it won't support multiple viewports or scissors
-  VkPipelineViewportStateCreateInfo viewportState {
+  VkPipelineViewportStateCreateInfo viewportState{
     .sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
     .pNext = nullptr,
 
     .viewportCount = 1,
-    .scissorCount  = 1
+    .scissorCount = 1
   };
 
   // Setup placeholder color blending.
   // Need to be changed when using transparent objects, which we aren't rn
   // The blending is "no blend", but we write it to the color attachment
-  VkPipelineColorBlendStateCreateInfo colorBlending {
+  VkPipelineColorBlendStateCreateInfo colorBlending{
     .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
     .pNext = nullptr,
 
@@ -220,25 +216,24 @@ VkPipeline PipelineBuilder::buildPipeline (
     .pAttachments = &_colorBlendAttachment
   };
   // Completely clear VertexInputStateCreateInfo, as we have no need for it
-  VkPipelineVertexInputStateCreateInfo _vertexInputInfo {
+  VkPipelineVertexInputStateCreateInfo _vertexInputInfo{
     .sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO
   };
 
   // Dynamic Viewport
   VkDynamicState state[] = {
-    VK_DYNAMIC_STATE_VIEWPORT,
-    VK_DYNAMIC_STATE_SCISSOR
+    VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR
   };
 
-  VkPipelineDynamicStateCreateInfo dynamicInfo {
+  VkPipelineDynamicStateCreateInfo dynamicInfo{
     .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
     .dynamicStateCount = 2,
-     .pDynamicStates = &state[0]
+    .pDynamicStates = &state[0]
   };
 
   // Build the pipeline
   // Uses all the class members info structs
-  VkGraphicsPipelineCreateInfo pipelineInfo {
+  VkGraphicsPipelineCreateInfo pipelineInfo{
     .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
     .pNext = &_renderInfo,
 
@@ -262,14 +257,9 @@ VkPipeline PipelineBuilder::buildPipeline (
   // 'cause there might be pipeline-specific options
   VkPipeline newPipeline;
 
-  if(
+  if (
     vkCreateGraphicsPipelines(
-      device,
-      VK_NULL_HANDLE,
-      1,
-      &pipelineInfo,
-      nullptr,
-      &newPipeline
+      device, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &newPipeline
     ) != VK_SUCCESS
   ) {
     fmt::println("[PipelineBuilder] Failed to create pipeline !");
@@ -277,7 +267,6 @@ VkPipeline PipelineBuilder::buildPipeline (
   } else {
     return newPipeline;
   }
-
 }
 
 void PipelineBuilder::setShaders(
@@ -288,15 +277,13 @@ void PipelineBuilder::setShaders(
 
   _shaderStages.push_back(
     vkinit::pipelineShaderStageCreateInfo(
-      VK_SHADER_STAGE_VERTEX_BIT,
-      vertexShader
+      VK_SHADER_STAGE_VERTEX_BIT, vertexShader
     )
   );
 
   _shaderStages.push_back(
     vkinit::pipelineShaderStageCreateInfo(
-      VK_SHADER_STAGE_FRAGMENT_BIT,
-      fragmentShader
+      VK_SHADER_STAGE_FRAGMENT_BIT, fragmentShader
     )
   );
 }
@@ -337,7 +324,9 @@ void PipelineBuilder::setMultisamplingNone() {
 }
 
 void PipelineBuilder::enableBlendingAdditive() {
-  _colorBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+  _colorBlendAttachment.colorWriteMask =
+    VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
+    VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
   _colorBlendAttachment.blendEnable = VK_TRUE;
   _colorBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
   _colorBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
@@ -348,10 +337,13 @@ void PipelineBuilder::enableBlendingAdditive() {
 }
 
 void PipelineBuilder::enableBlendingAlphaBlend() {
-  _colorBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+  _colorBlendAttachment.colorWriteMask =
+    VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
+    VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
   _colorBlendAttachment.blendEnable = VK_TRUE;
   _colorBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
-  _colorBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+  _colorBlendAttachment.dstColorBlendFactor =
+    VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
   _colorBlendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
   _colorBlendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
   _colorBlendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
@@ -360,7 +352,9 @@ void PipelineBuilder::enableBlendingAlphaBlend() {
 
 void PipelineBuilder::disableBlending() {
   // Default write mask
-  _colorBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+  _colorBlendAttachment.colorWriteMask =
+    VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
+    VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
   // No blending
   _colorBlendAttachment.blendEnable = VK_FALSE;
 }

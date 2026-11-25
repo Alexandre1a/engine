@@ -14,14 +14,13 @@ class GameServer {
 
 #ifdef SERVER_IMPL
 #ifndef SERVER_IMPL_H
-#define SERVER_IMPL_H
-// Implementation
+  #define SERVER_IMPL_H
+  // Implementation
 
-#include "init.h"
+  #include "init.h"
 
-void GameServer::init(){
-  //GameServerInit::init();
-
+void GameServer::init() {
+  // GameServerInit::init();
 }
 
 #endif

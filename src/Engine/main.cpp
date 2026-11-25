@@ -13,9 +13,8 @@ class ArgHandler {
   public:
     CLI::App* _run;
     // All options
-    bool          _listGPU  {false};
-    EngineConfig  config;
-
+    bool _listGPU{false};
+    EngineConfig config;
 
     void buildArgs() {
       // Setup
@@ -23,7 +22,11 @@ class ArgHandler {
       _run = _app.add_subcommand("run");
 
       // Main options/flags
-      _app.add_flag("--list-gpu, -l",  _listGPU, "Lists available Graphics cards, useful for debugging");
+      _app.add_flag(
+        "--list-gpu, -l",
+        _listGPU,
+        "Lists available Graphics cards, useful for debugging"
+      );
       _app.set_version_flag("--version, -v", BUILD_ID);
 
       // Help
@@ -34,10 +37,15 @@ class ArgHandler {
       // Subcommand options/flags
       // Run
       _run->add_option("--gpu, -g", config.gpuIndex, "Manually select a GPU");
-      _run->add_option("--model, -m", config.modelPath, "Overwrites the default model");
+      _run->add_option(
+        "--model, -m", config.modelPath, "Overwrites the default model"
+      );
     }
 
-    int dispatch(int argc, char* argv[]) {
+    int dispatch(
+      int argc,
+      char* argv[]
+    ) {
       CLI11_PARSE(_app, argc, argv);
 
       return 0;
@@ -47,19 +55,20 @@ class ArgHandler {
       fmt::println("{}", _app.help());
     }
 
-
   private:
-  CLI::App _app;
+    CLI::App _app;
 };
 
-
-int main(int argc, char* argv[]) {
+int main(
+  int argc,
+  char* argv[]
+) {
   // Classes we need
   Engine engine;
   ArgHandler handler;
 
   // Exemple of overwriting a class value
-  //engine._windowExtent = { 67, 67 };
+  // engine._windowExtent = { 67, 67 };
 
   handler.buildArgs();
 
@@ -71,22 +80,20 @@ int main(int argc, char* argv[]) {
 
   // Checks for -h flag
   int result = handler.dispatch(argc, argv);
-  if(result != 0) return result;
+  if (result != 0)
+    return result;
 
-  if (handler._run->parsed() &&
-    handler._run->get_help_ptr()->as<bool>()) {
+  if (handler._run->parsed() && handler._run->get_help_ptr()->as<bool>()) {
     return 0;
   }
 
-  if(handler._listGPU) {
+  if (handler._listGPU) {
     engine.getAvailableGPU();
     return 0;
   }
 
-  if(handler._run->parsed()){
-    engine.parseConfig(
-      handler.config
-    );
+  if (handler._run->parsed()) {
+    engine.parseConfig(handler.config);
 
     engine.init();
 

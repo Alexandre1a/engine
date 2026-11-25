@@ -3,7 +3,6 @@
 
 // Custom includes
 
-
 // Enums
 #include "Common/Types.h"
 enum class LogModule {
@@ -27,28 +26,31 @@ enum class LogLevel {
 
 class NetLogger {
   public:
-    struct Server{
-      int   priority;
-      char* url[]; // Put the url at the end for bit optimization
+    struct Server {
+        int priority;
+        char* url[]; // Put the url at the end for bit optimization
     };
 
     void initNetLogger(Server server);
 
-    void logNet(char* body[], char* head, Server server);
+    void logNet(
+      char* body[],
+      char* head,
+      Server server
+    );
 
     void logNetAsync(); // Todo
   private:
-
 };
 
 class Logger {
   public:
     // Members
-    std::string                   logBuffer; // Log is empty by default
+    std::string logBuffer; // Log is empty by default
     std::vector<std::string_view> lines;
 
     // Functions
-    template<typename... Args>
+    template <typename... Args>
     void logDisk(
       LogModule module,
       LogLevel level,
@@ -58,7 +60,7 @@ class Logger {
     // Overload
     void logDisk(std::string_view message);
 
-    template<typename... Args>
+    template <typename... Args>
     void logRAM(
       LogModule module,
       LogLevel level,
@@ -66,7 +68,7 @@ class Logger {
       Args&&... args
     ); // Logs to ram (ImGUI)
 
-    template<typename... Args>
+    template <typename... Args>
     void logConsole(
       LogModule module,
       LogLevel level,
@@ -74,15 +76,16 @@ class Logger {
       Args&&... args
     ); // Logs to the console (crashes, etc...)
 
-    template<typename... Args>
+    template <typename... Args>
     void logAll(
       LogModule module,
       LogLevel level,
       std::string_view message,
       Args&&... args
-    ); // Logs using all of the above, RAM then console and finally disk, maybe multithread (?)
+    ); // Logs using all of the above, RAM then console and finally disk, maybe
+       // multithread (?)
 
-    template<typename... Args>
+    template <typename... Args>
     void logImportant(
       LogModule module,
       LogLevel level,
@@ -90,16 +93,16 @@ class Logger {
       Args&&... args
     ); // Logs to console and file, in cases of crashes or errors
 
-    template<typename... Args>
+    template <typename... Args>
     void logFatal(
       LogModule module,
       std::string_view message,
       Args&&... args
     ); // Logs to console and file, then abort -> Core dump
 
-
     // Utils functions
-    void merge(std::string_view source); // Merges a source dumped logs into this
+    void
+    merge(std::string_view source); // Merges a source dumped logs into this
 
     void logSeparator();
 
@@ -109,25 +112,23 @@ class Logger {
     // Helper functions
     static std::string_view moduleToString(LogModule m);
     static std::string_view levelToString(LogLevel l);
-    inline std::string formatTimestamp(
-      std::chrono::system_clock::time_point tp
-    );
+    inline std::string
+    formatTimestamp(std::chrono::system_clock::time_point tp);
 };
 
 inline Logger logger;
 #endif // End of header
 
-
-#ifdef  LOGGER_IMPL
+#ifdef LOGGER_IMPL
 #ifndef LOGGER_IMPL_H
-#define LOGGER_IMPL_H
-// Implementation
+  #define LOGGER_IMPL_H
+  // Implementation
 
-// Includes
-//#include <httplib.h> // Todo : add it in the flake
-#include <iostream>
-#include <fstream>
-#include <chrono>
+  // Includes
+  // #include <httplib.h> // Todo : add it in the flake
+  #include <chrono>
+  #include <fstream>
+  #include <iostream>
 
 /*
 void NetLogger::initNetLogger(Server server) {
@@ -135,22 +136,18 @@ void NetLogger::initNetLogger(Server server) {
     // Todo : add error handling
 }
 */
-template<typename... Args>
+template <typename... Args>
 void Logger::logRAM(
   LogModule module,
   LogLevel level,
   std::string_view message,
   Args&&... args
 ) {
-  auto now { std::chrono::system_clock::now() };
+  auto now{std::chrono::system_clock::now()};
   auto timestamp = formatTimestamp(now);
   auto start = logBuffer.size();
 
-  fmt::format_to(
-    std::back_inserter(logBuffer),
-    "[{}] ",
-    timestamp
-  );
+  fmt::format_to(std::back_inserter(logBuffer), "[{}] ", timestamp);
 
   fmt::format_to(
     std::back_inserter(logBuffer),
@@ -170,7 +167,7 @@ void Logger::logRAM(
   lines.emplace_back(logBuffer.data() + start, end - start);
 }
 
-template<typename... Args>
+template <typename... Args>
 void Logger::logConsole(
   LogModule module,
   LogLevel level,
@@ -181,11 +178,7 @@ void Logger::logConsole(
   auto now = std::chrono::system_clock::now();
   auto timestamp = formatTimestamp(now);
 
-  fmt::format_to(
-    std::back_inserter(tempBuffer),
-    "[{}] ",
-    timestamp
-  );
+  fmt::format_to(std::back_inserter(tempBuffer), "[{}] ", timestamp);
 
   fmt::format_to(
     std::back_inserter(tempBuffer),
@@ -204,7 +197,7 @@ void Logger::logConsole(
   std::cout.put('\n');
 }
 
-template<typename... Args>
+template <typename... Args>
 void Logger::logDisk(
   LogModule module,
   LogLevel level,
@@ -212,7 +205,7 @@ void Logger::logDisk(
   Args&&... args
 ) {
   // Open the logfile
-  std::ofstream logFile ("log.txt", std::ios::out | std::ios::app);
+  std::ofstream logFile("log.txt", std::ios::out | std::ios::app);
 
   if (!logFile.good()) {
     // Todo, make it not stop, and handle XDG spec
@@ -224,11 +217,7 @@ void Logger::logDisk(
   auto now = std::chrono::system_clock::now();
   auto timestamp = formatTimestamp(now);
 
-  fmt::format_to(
-    std::back_inserter(tempBuffer),
-    "[{}] ",
-    timestamp
-  );
+  fmt::format_to(std::back_inserter(tempBuffer), "[{}] ", timestamp);
 
   fmt::format_to(
     std::back_inserter(tempBuffer),
@@ -248,8 +237,10 @@ void Logger::logDisk(
 }
 
 // Overload to inject a message
-void Logger::logDisk(std::string_view message) {
-  std::ofstream logFile ("log.txt", std::ios::out | std::ios::app);
+void Logger::logDisk(
+  std::string_view message
+) {
+  std::ofstream logFile("log.txt", std::ios::out | std::ios::app);
 
   if (!logFile.good()) {
     throw std::runtime_error("Failed to open logfile !");
@@ -259,7 +250,7 @@ void Logger::logDisk(std::string_view message) {
   logFile.close();
 }
 
-template<typename... Args>
+template <typename... Args>
 void Logger::logAll(
   LogModule module,
   LogLevel level,
@@ -267,81 +258,49 @@ void Logger::logAll(
   Args&&... args
 ) {
   // Logs to all targets !
-  logRAM(
-    module,
-    level,
-    message,
-    args...
-  );
+  logRAM(module, level, message, args...);
 
-  logConsole(
-    module,
-    level,
-    message,
-    args...
-  );
+  logConsole(module, level, message, args...);
 
-  logDisk(
-    module,
-    level,
-    message,
-    args...
-  );
+  logDisk(module, level, message, args...);
 }
 
-template<typename... Args>
+template <typename... Args>
 void Logger::logImportant(
   LogModule module,
   LogLevel level,
   std::string_view message,
   Args&&... args
 ) {
-  logDisk(
-    module,
-    level,
-    message,
-    args...
-  );
+  logDisk(module, level, message, args...);
 
-  logConsole(
-    module,
-    level,
-    message,
-    args...
-  );
+  logConsole(module, level, message, args...);
 }
 
-
-template<typename... Args>
+template <typename... Args>
 void Logger::logFatal(
   LogModule module,
   std::string_view message,
   Args&&... args
 ) {
   // Separator
-  logDisk("================================== CRASH LOGS ==================================");
-
   logDisk(
-    module,
-    LogLevel::EFATAL,
-    message,
-    args...
+    "================================== CRASH LOGS "
+    "=================================="
   );
 
-  logConsole(
-    module,
-    LogLevel::EFATAL,
-    message,
-    args...
-  );
+  logDisk(module, LogLevel::EFATAL, message, args...);
+
+  logConsole(module, LogLevel::EFATAL, message, args...);
 
   logSeparator();
 
   std::abort();
 }
 
-
-void Logger::merge(std::string_view source) {
+void Logger::merge(
+  std::string_view source
+) {
   /*
   This merges a dumped logger into this one
   Assumes the other logger is already formated.
@@ -351,37 +310,59 @@ void Logger::merge(std::string_view source) {
 }
 
 void Logger::logSeparator() {
-    logDisk("================================================================================");
+  logDisk(
+    "=========================================================================="
+    "======"
+  );
 }
 
 void Logger::clear() {
   logBuffer.clear();
 }
 
-std::string_view Logger::moduleToString(LogModule m) {
+std::string_view Logger::moduleToString(
+  LogModule m
+) {
   using enum LogModule;
   switch (m) {
-    case ENGINE:    return "Engine";
-    case RENDERER:  return "Renderer";
-    case GLFW:      return "GLFW";
-    case CLEANUP:   return "CLEANUP";
-    case DESCRIPTOR_LAYOUT: return "DescriptorLayout";
-    case DESCRIPTOR_BUILDER: return "DescriptorBuilder";
-    case DESCRIPTOR_ALLOCATOR: return "DescriptorAllocator";
-    default:        return "Unkown";
+  case ENGINE:
+    return "Engine";
+  case RENDERER:
+    return "Renderer";
+  case GLFW:
+    return "GLFW";
+  case CLEANUP:
+    return "CLEANUP";
+  case DESCRIPTOR_LAYOUT:
+    return "DescriptorLayout";
+  case DESCRIPTOR_BUILDER:
+    return "DescriptorBuilder";
+  case DESCRIPTOR_ALLOCATOR:
+    return "DescriptorAllocator";
+  default:
+    return "Unkown";
   }
 }
 
-std::string_view Logger::levelToString(LogLevel l) {
+std::string_view Logger::levelToString(
+  LogLevel l
+) {
   using enum LogLevel;
   switch (l) {
-    case EDEBUG:     return "Debug";
-    case EINFO:      return "Info";
-    case EINIT:      return "Init";
-    case EWARN:      return "Warn";
-    case EERROR:     return "Error";
-    case EFATAL:     return "Fatal";
-    default:         return "???";
+  case EDEBUG:
+    return "Debug";
+  case EINFO:
+    return "Info";
+  case EINIT:
+    return "Init";
+  case EWARN:
+    return "Warn";
+  case EERROR:
+    return "Error";
+  case EFATAL:
+    return "Fatal";
+  default:
+    return "???";
   }
 }
 

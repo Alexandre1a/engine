@@ -1,0 +1,42 @@
+BasedOnStyle: LLVM
+
+Language: Cpp
+Standard: c++20
+
+# Indentation
+IndentWidth: 2
+ContinuationIndentWidth: 2
+TabWidth: 2
+UseTab: Never
+IndentPPDirectives: BeforeHash
+AccessModifierOffset: 2
+IndentAccessModifiers: true
+
+
+# Braces
+BreakBeforeBraces: Attach
+Cpp11BracedListStyle: true
+
+# Line length
+ColumnLimit: 80
+
+# Function declarations and definitions
+BreakFunctionDefinitionParameters: true
+BinPackParameters: AlwaysOnePerLine
+AlignAfterOpenBracket: BlockIndent
+
+# Function calls
+BinPackArguments: false
+
+# Short statements
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+
+# Pointers and references
+PointerAlignment: Left
+DerivePointerAlignment: false
+
+# Other
+#SortIncludes: CaseSensitive
+SpaceBeforeParens: ControlStatements
