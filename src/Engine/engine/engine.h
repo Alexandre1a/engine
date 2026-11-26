@@ -22,189 +22,189 @@
 #include <vulkan/vulkan_core.h>
 
 struct FrameData {
-  VkCommandPool _commandPool;
-  VkCommandBuffer _mainCommandBuffer;
-  VkSemaphore _swapchainSemaphore;
-  VkFence _renderFence;
-  DeletionQueue _deletionQueue;
+    VkCommandPool _commandPool;
+    VkCommandBuffer _mainCommandBuffer;
+    VkSemaphore _swapchainSemaphore;
+    VkFence _renderFence;
+    DeletionQueue _deletionQueue;
 };
 
 struct ComputePushConstants {
-  glm::vec4 data1;
-  glm::vec4 data2;
-  glm::vec4 data3;
-  glm::vec4 data4;
+    glm::vec4 data1;
+    glm::vec4 data2;
+    glm::vec4 data3;
+    glm::vec4 data4;
 };
 
 struct ComputeEffect {
-  const char* name;
+    const char* name;
 
-  VkPipeline pipeline;
-  VkPipelineLayout layout;
+    VkPipeline pipeline;
+    VkPipelineLayout layout;
 
-  ComputePushConstants data;
+    ComputePushConstants data;
 };
 
 constexpr uint32_t FRAME_OVERLAP = 2;
 
 class Engine {
-public:
-  //========== Class Members ==========
-  // Config
-  EngineConfig _conf;
-  bool _isInitialized{false};
-  int _frameNumber{0};
-  VkExtent2D _viewportPanelSize{1, 1};
-  VkExtent2D _windowExtent;
+  public:
+    //========== Class Members ==========
+    // Config
+    EngineConfig _conf;
+    bool _isInitialized{false};
+    int _frameNumber{0};
+    VkExtent2D _viewportPanelSize{1, 1};
+    VkExtent2D _windowExtent;
 
-  GLFWwindow* window{nullptr};
+    GLFWwindow* window{nullptr};
 
-  uint64_t _gpuMemusage{0};
+    uint64_t _gpuMemusage{0};
 
-  //  Vulkan specific class members
-  VkInstance _instance;
-  VkDebugUtilsMessengerEXT _debugMessenger;
-  VkPhysicalDevice _choosenGPU;
-  VkDevice _device;
-  VkSurfaceKHR _surface;
+    //  Vulkan specific class members
+    VkInstance _instance;
+    VkDebugUtilsMessengerEXT _debugMessenger;
+    VkPhysicalDevice _choosenGPU;
+    VkDevice _device;
+    VkSurfaceKHR _surface;
 
-  VkSwapchainKHR _swapchain;
-  VkFormat _swapchainImageFormat;
+    VkSwapchainKHR _swapchain;
+    VkFormat _swapchainImageFormat;
 
-  std::vector<VkImage> _swapchainImages;
-  std::vector<VkImageView> _swapchainImageViews;
-  VkExtent2D _swapchainExtent;
+    std::vector<VkImage> _swapchainImages;
+    std::vector<VkImageView> _swapchainImageViews;
+    VkExtent2D _swapchainExtent;
 
-  FrameData _frames[FRAME_OVERLAP];
+    FrameData _frames[FRAME_OVERLAP];
 
-  FrameData& getCurrentFrame() {
-    return _frames[_frameNumber % FRAME_OVERLAP];
-  };
+    FrameData& getCurrentFrame() {
+      return _frames[_frameNumber % FRAME_OVERLAP];
+    };
 
-  // Sync
-  std::vector<VkSemaphore>
-    _renderSemaphores; // It's size should be the number of swapchain images
+    // Sync
+    std::vector<VkSemaphore>
+      _renderSemaphores; // It's size should be the number of swapchain images
 
-  VkQueue _graphicsQueue;
-  uint32_t _graphicsQueueFamily;
+    VkQueue _graphicsQueue;
+    uint32_t _graphicsQueueFamily;
 
-  // Deletion queue
-  DeletionQueue _mainDeletionQueue;
-  DeletionQueue _syncDeletionQueue;
-  VmaAllocator _allocator;
+    // Deletion queue
+    DeletionQueue _mainDeletionQueue;
+    DeletionQueue _syncDeletionQueue;
+    VmaAllocator _allocator;
 
-  // Draw resources
-  AllocatedImage _drawImage;
-  AllocatedImage _depthImage; // Depth testing
-  VkExtent2D _drawExtent;
-  float renderScale = 1.0f;
+    // Draw resources
+    AllocatedImage _drawImage;
+    AllocatedImage _depthImage; // Depth testing
+    VkExtent2D _drawExtent;
+    float renderScale = 1.0f;
 
-  // Descriptor Sets
-  DescriptorAllocator globalDescriptorAllocator;
-  VkDescriptorSet _drawImageDescriptors;
-  VkDescriptorSetLayout _drawImageDescriptorLayout;
+    // Descriptor Sets
+    DescriptorAllocator globalDescriptorAllocator;
+    VkDescriptorSet _drawImageDescriptors;
+    VkDescriptorSetLayout _drawImageDescriptorLayout;
 
-  // Pipelines
-  VkPipeline _gradientPipeline;
-  VkPipelineLayout _gradientPipelineLayout;
+    // Pipelines
+    VkPipeline _gradientPipeline;
+    VkPipelineLayout _gradientPipelineLayout;
 
-  // Immediate commands
-  VkFence _immFence; // Immediate mode fence
-  VkCommandBuffer _immCommandBuffer;
-  VkCommandPool _immCommandPool;
+    // Immediate commands
+    VkFence _immFence; // Immediate mode fence
+    VkCommandBuffer _immCommandBuffer;
+    VkCommandPool _immCommandPool;
 
-  // Resize
-  bool _requestResize;
+    // Resize
+    bool _requestResize;
 
-  // Push constants
-  std::vector<ComputeEffect> backgroundEffects;
-  int currentBackgroundEffect{0}; // Already initialized
+    // Push constants
+    std::vector<ComputeEffect> backgroundEffects;
+    int currentBackgroundEffect{0}; // Already initialized
 
-  // ImGUI texture sampler
-  VkSampler _viewportSampler;
-  VkDescriptorSet _viewportTextureID;
+    // ImGUI texture sampler
+    VkSampler _viewportSampler;
+    VkDescriptorSet _viewportTextureID;
 
-  // ImGUI memory editor
-  MemoryEditor _memEdit;
+    // ImGUI memory editor
+    MemoryEditor _memEdit;
 
-  // Logger
-  Logger _logger;
+    // Logger
+    Logger _logger;
 
-  // Sum things
-  int prevID = 0;
-  int meshIndex = 0;
-  RunTimer timer;
+    // Sum things
+    int prevID = 0;
+    int meshIndex = 0;
+    RunTimer timer;
 
-  // Mesh
-  VkPipelineLayout _meshPipelineLayout;
-  VkPipeline _meshPipeline;
-  GPUMeshBuffers rectangle;
+    // Mesh
+    VkPipelineLayout _meshPipelineLayout;
+    VkPipeline _meshPipeline;
+    GPUMeshBuffers rectangle;
 
-  // Model
-  std::string _modelPath{"models/basicmesh.glb"};
-  std::vector<std::shared_ptr<MeshAsset>> testMeshes;
+    // Model
+    std::string _modelPath{"models/basicmesh.glb"};
+    std::vector<std::shared_ptr<MeshAsset>> testMeshes;
 
-  void parseConfig(EngineConfig conf);
+    void parseConfig(EngineConfig conf);
 
-  void init();
+    void init();
 
-  void cleanup();
+    void cleanup();
 
-  void draw();
+    void draw();
 
-  void run();
+    void run();
 
-  void immediateSubmit(std::function<void(VkCommandBuffer cmd)>&& function);
+    void immediateSubmit(std::function<void(VkCommandBuffer cmd)>&& function);
 
-  // Public functions (for CLI args)
-  void getAvailableGPU();
-  // Meshes
-  GPUMeshBuffers uploadMesh(
-    std::span<uint32_t> indices,
-    std::span<Vertex> vertices
-  );
+    // Public functions (for CLI args)
+    void getAvailableGPU();
+    // Meshes
+    GPUMeshBuffers uploadMesh(
+      std::span<uint32_t> indices,
+      std::span<Vertex> vertices
+    );
 
-private:
-  using enum LogModule;
-  using enum LogLevel;
-  // Init functions
-  void initRender();
-  void initVulkan();
-  void initSwapchain();
-  void initCommands();
-  void initSyncStructures();
-  void initDescriptors();
-  void initPipelines();
-  void initBackgroundPipelines();
-  void initMeshPipeline();
-  void initImgui();
+  private:
+    using enum LogModule;
+    using enum LogLevel;
+    // Init functions
+    void initRender();
+    void initVulkan();
+    void initSwapchain();
+    void initCommands();
+    void initSyncStructures();
+    void initDescriptors();
+    void initPipelines();
+    void initBackgroundPipelines();
+    void initMeshPipeline();
+    void initImgui();
 
-  // Default data
-  void initDefaultData();
+    // Default data
+    void initDefaultData();
 
-  // Allocations
-  AllocatedBuffer createBuffer(
-    size_t allocSize,
-    VkBufferUsageFlags usage,
-    VmaMemoryUsage memoryUsage
-  );
+    // Allocations
+    AllocatedBuffer createBuffer(
+      size_t allocSize,
+      VkBufferUsageFlags usage,
+      VmaMemoryUsage memoryUsage
+    );
 
-  void destroyBuffer(const AllocatedBuffer& buffer);
+    void destroyBuffer(const AllocatedBuffer& buffer);
 
-  // Random functions
-  void createSwapchain(
-    uint32_t width,
-    uint32_t height
-  );
-  void buildImgui();
-  void destroySwapchain();
-  void drawBackground(VkCommandBuffer cmd);
-  void drawGeometry(VkCommandBuffer cmd);
-  void drawImgui(
-    VkCommandBuffer cmd,
-    VkImageView targetImageView
-  );
-  void resizeSwapchain();
+    // Random functions
+    void createSwapchain(
+      uint32_t width,
+      uint32_t height
+    );
+    void buildImgui();
+    void destroySwapchain();
+    void drawBackground(VkCommandBuffer cmd);
+    void drawGeometry(VkCommandBuffer cmd);
+    void drawImgui(
+      VkCommandBuffer cmd,
+      VkImageView targetImageView
+    );
+    void resizeSwapchain();
 };
 
 #endif
@@ -1360,9 +1360,11 @@ void Engine::initMeshPipeline() {
       ENGINE, "Error when building the triangle fragment shader module"
     );
   } else {
+  #ifdef DEBUG
     _logger.logRAM(
       ENGINE, EINFO, "Triangle fragment shader succesfully loaded"
     );
+  #endif
   }
 
   VkShaderModule triangleVertexShader;
@@ -1373,7 +1375,9 @@ void Engine::initMeshPipeline() {
       ENGINE, "Error when building the triangle vertex shader module"
     );
   } else {
+  #ifdef DEBUG
     _logger.logRAM(ENGINE, EINFO, "Triangle vertex shader succesfully loaded");
+  #endif
   }
 
   VkPushConstantRange bufferRange{};
