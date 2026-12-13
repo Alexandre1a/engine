@@ -3,7 +3,7 @@
 // Normal header
 
 // Current progress
-// 4 - Textures and Engine Architecture - Descriptor Abstractions
+// 4 - Textures and Engine Architecture - Engine architecture
 // Uh, finished the Allocator Growable, stopped at the Descriptor Writer
 // Currently rewriting render images
 // Todo:
@@ -11,15 +11,23 @@
 // Switch fs paths from relative to being able to be launched from anywhere
 
 #include "Common/Types.h"
+#include "camera.h"
 #include "descriptors.h" // Required for public interface custom allocator
 #include "imgui.h"       // For types
 #include "imgui_memory_editor.h" // For mem edit
-#include "loader.h"              // For MeshAsset
+#include "input.h"
+#include "loader.h" // For MeshAsset
 #include <GLFW/glfw3.h>
 #include <cstdint>
 #include <fmt/base.h>
 #include <functional>
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <vulkan/vulkan.h>
 #include <vulkan/vulkan_core.h>
+
+constexpr uint32_t FRAME_OVERLAP = 2;
 
 struct FrameData {
     VkCommandPool _commandPool;
@@ -27,6 +35,16 @@ struct FrameData {
     VkSemaphore _swapchainSemaphore;
     VkFence _renderFence;
     DeletionQueue _deletionQueue;
+    DescriptorAllocatorGrowable _frameDescriptors;
+};
+
+struct GPUSceneData {
+    glm::mat4 view;
+    glm::mat4 proj;
+    glm::mat4 viewproj;
+    glm::vec4 ambientColor;
+    glm::vec4 sunlightDirection; // w for sun power
+    glm::vec4 sunlightColor;
 };
 
 struct ComputePushConstants {
@@ -45,17 +63,116 @@ struct ComputeEffect {
     ComputePushConstants data;
 };
 
-constexpr uint32_t FRAME_OVERLAP = 2;
+struct RenderObject {
+    uint32_t indexCount;
+    uint32_t firstIndex;
+    VkBuffer indexBuffer;
+
+    MaterialInstance* material;
+
+    glm::mat4 transform;
+    VkDeviceAddress vertexBufferAddress;
+};
+
+struct GLTFMetallic_Roughness {
+    MaterialPipeline opaquePipeline;
+    MaterialPipeline transparentPipeline;
+
+    VkDescriptorSetLayout materialLayout;
+
+    struct MaterialConstants {
+        glm::vec4 colorFactors;
+        glm::vec4 metalRoughFactors;
+        // Padding, for uniform buffers
+        glm::vec4 extra[14];
+    };
+
+    struct MaterialResources {
+        AllocatedImage colorImage;
+        VkSampler colorSampler;
+        AllocatedImage metalRoughImage;
+        VkSampler metalRoughSampler;
+        VkBuffer dataBuffer;
+        uint32_t dataBufferOffset;
+    };
+
+    DescriptorWriter writer;
+
+    void buildPipelines(Engine* engine);
+
+    void clearResources(VkDevice device);
+
+    MaterialInstance writeMaterial(
+      VkDevice device,
+      MaterialPass pass,
+      const MaterialResources& resources,
+      DescriptorAllocatorGrowable& descriptorAllocator
+    );
+};
+
+struct DrawContext {
+    std::vector<RenderObject> OpaqueSurfaces;
+};
+// Base class for a renderable dynamic object
+class IRenderable {
+    // Df is a virtual thing
+    virtual void Draw(
+      const glm::mat4& topMatrix,
+      DrawContext& ctx
+    ) = 0;
+};
+
+// Implementation of a drawable scene node.
+// the scene node can hold children and will also keep a transform to propagate
+// to them
+struct Node : public IRenderable {
+    // parent pointer must be a weak pointer to avoid circular dependencies
+    std::weak_ptr<Node> parent;
+    std::vector<std::shared_ptr<Node>> children;
+
+    glm::mat4 localTransform;
+    glm::mat4 worldTransform;
+
+    void refreshTransform(
+      const glm::mat4& parentMatrix
+    ) {
+      worldTransform = parentMatrix * localTransform;
+      for (auto c : children) {
+        c->refreshTransform(worldTransform);
+      }
+    }
+
+    virtual void Draw(
+      const glm::mat4& topMatrix,
+      DrawContext& ctx
+    ) {
+      // draw children
+      for (auto& c : children) {
+        c->Draw(topMatrix, ctx);
+      }
+    }
+};
+
+struct MeshNode : public Node {
+    std::shared_ptr<MeshAsset> mesh;
+
+    virtual void Draw(
+      const glm::mat4& topMatrix,
+      DrawContext& ctx
+    ) override;
+};
 
 class Engine {
   public:
     //========== Class Members ==========
     // Config
-    EngineConfig _conf;
+    EngineConfig _conf{};
     bool _isInitialized{false};
     int _frameNumber{0};
     VkExtent2D _viewportPanelSize{1, 1};
-    VkExtent2D _windowExtent;
+    VkExtent2D _windowExtent{
+      1920, 1080
+    }; // Sensible defaults, for 1080p in 16:9
 
     GLFWwindow* window{nullptr};
 
@@ -100,9 +217,10 @@ class Engine {
     float renderScale = 1.0f;
 
     // Descriptor Sets
-    DescriptorAllocator globalDescriptorAllocator;
+    DescriptorAllocatorGrowable globalDescriptorAllocator;
     VkDescriptorSet _drawImageDescriptors;
     VkDescriptorSetLayout _drawImageDescriptorLayout;
+    VkDescriptorSetLayout _singleImageDescriptorLayout;
 
     // Pipelines
     VkPipeline _gradientPipeline;
@@ -114,7 +232,7 @@ class Engine {
     VkCommandPool _immCommandPool;
 
     // Resize
-    bool _requestResize;
+    bool _requestResize{false};
 
     // Push constants
     std::vector<ComputeEffect> backgroundEffects;
@@ -143,6 +261,34 @@ class Engine {
     // Model
     std::string _modelPath{"models/basicmesh.glb"};
     std::vector<std::shared_ptr<MeshAsset>> testMeshes;
+
+    // Scene data
+    GPUSceneData sceneData;
+    VkDescriptorSetLayout _gpuSceneDataDescriptorLayout;
+
+    // Test textures
+    AllocatedImage _whiteImage;
+    AllocatedImage _blackImage;
+    AllocatedImage _greyImage;
+    AllocatedImage _errorCheckerboardImage;
+
+    VkSampler _defaultSamplerLinear;
+    VkSampler _defaultSamplerNearest;
+
+    // PRB
+    MaterialInstance defaultData;
+    GLTFMetallic_Roughness metalRoughMaterial;
+
+    DrawContext mainDrawContext;
+    std::unordered_map<std::string, std::shared_ptr<Node>> loadedNodes;
+
+    // Camera
+    Camera _camera;
+    InputHandler _input;
+    double _lastFrameTime{0.0};
+    bool _viewportHovered{false};
+
+    void updateScene();
 
     void parseConfig(EngineConfig conf);
 
@@ -205,6 +351,24 @@ class Engine {
       VkImageView targetImageView
     );
     void resizeSwapchain();
+
+    // Texture functions
+    AllocatedImage createImage(
+      VkExtent3D size,
+      VkFormat format,
+      VkImageUsageFlags usage,
+      bool mipmapped = false
+    );
+
+    AllocatedImage createImage(
+      void* data,
+      VkExtent3D size,
+      VkFormat format,
+      VkImageUsageFlags usage,
+      bool mipmapped = false
+    );
+
+    void destroyImage(const AllocatedImage& img);
 };
 
 #endif
@@ -224,15 +388,19 @@ class Engine {
   #define LOGGER_IMPL
   #define TYPES_IMPL
   #define VMA_IMPLEMENTATION
+  #define CAMERA_IMPL
+  #define INPUT_IMPL
 
   // Custom includes
   #include "Common/Logger.h"
   #include "Common/Timer.h"
   #include "Common/Types.h"
   #include "callbacks.h"
+  #include "camera.h"
   #include "descriptors.h"
   #include "images.h"
   #include "initializers.h"
+  #include "input.h"
   #include "loader.h"
   #include "pipelines.h"
 
@@ -384,6 +552,7 @@ void Engine::cleanup() {
 }
 
 void Engine::draw() {
+  updateScene();
   // wait until the gpu has finished rendering the last frame. Timeout of 1s
   VK_CHECK(vkWaitForFences(
     _device, 1, &getCurrentFrame()._renderFence, true, UINT64_MAX
@@ -391,6 +560,7 @@ void Engine::draw() {
 
   // Flush frame data
   getCurrentFrame()._deletionQueue.flush();
+  getCurrentFrame()._frameDescriptors.clearPools(_device);
 
   // Request image from the swapchain
   uint32_t swapchainImageIndex;
@@ -403,18 +573,16 @@ void Engine::draw() {
     &swapchainImageIndex
   )};
 
-  VkSemaphore renderSemaphore = _renderSemaphores[swapchainImageIndex];
-
-  if (
-    aquireResult == VK_SUBOPTIMAL_KHR ||
-    aquireResult == VK_ERROR_OUT_OF_DATE_KHR
-  ) {
+  if (aquireResult == VK_SUBOPTIMAL_KHR ||
+      aquireResult == VK_ERROR_OUT_OF_DATE_KHR) {
     // Recreate swapchain
     _requestResize = true;
     return;
   } else if (aquireResult != VK_SUCCESS) {
     _logger.logFatal(ENGINE, "Failed to aquire swapchain image");
   }
+
+  VkSemaphore renderSemaphore = _renderSemaphores[swapchainImageIndex];
 
   // Reset fences to redo sync
   VK_CHECK(vkResetFences(_device, 1, &getCurrentFrame()._renderFence));
@@ -547,10 +715,8 @@ top of it vkutil::transitionImage( cmd, _swapchainImages[swapchainImageIndex],
 
   VkResult presentResult{vkQueuePresentKHR(_graphicsQueue, &presentInfo)};
 
-  if (
-    presentResult == VK_SUBOPTIMAL_KHR ||
-    presentResult == VK_ERROR_OUT_OF_DATE_KHR
-  ) {
+  if (presentResult == VK_SUBOPTIMAL_KHR ||
+      presentResult == VK_ERROR_OUT_OF_DATE_KHR) {
     // Recreate swapchain
     _requestResize = true;
     return;
@@ -574,6 +740,12 @@ void Engine::run() {
 
   while (!glfwWindowShouldClose(window)) {
     glfwPollEvents();
+    double now = glfwGetTime(); // Maybe use the timer
+    float dt = (float)(now - _lastFrameTime);
+    _lastFrameTime = now;
+
+    _camera.processInput(_input.poll(window, _viewportHovered));
+    _camera.update(dt);
     // Pipeline change monitor
     int currentID = currentBackgroundEffect;
     if (prevID != currentID) {
@@ -589,15 +761,15 @@ void Engine::run() {
       _requestResize = true;
     };
 
-    if (_requestResize) {
-      resizeSwapchain();
-    };
-
     if (glfwGetWindowAttrib(window, GLFW_ICONIFIED)) {
       stopRendering = true;
     } else {
       stopRendering = false;
     }
+
+    if (_requestResize) {
+      resizeSwapchain();
+    };
 
     if (stopRendering) {
       // Minimized, pause
@@ -666,9 +838,8 @@ void Engine::initVulkan() {
   volkLoadInstance(_instance);
 
   // Create the surface
-  if (
-    glfwCreateWindowSurface(_instance, window, nullptr, &_surface) != VK_SUCCESS
-  ) {
+  if (glfwCreateWindowSurface(_instance, window, nullptr, &_surface) !=
+      VK_SUCCESS) {
     _logger.logFatal(ENGINE, "Failed to create window surface !\nAborting...");
   }
 
@@ -762,9 +933,8 @@ void Engine::initVulkan() {
         _choosenGPU, i, _surface, &presentSupport
       );
 
-      if (
-        (queueFamilies[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) && presentSupport
-      ) {
+      if ((queueFamilies[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) &&
+          presentSupport) {
         queueFamily = i;
         break;
       }
@@ -803,10 +973,8 @@ void Engine::initVulkan() {
       .ppEnabledExtensionNames = deviceExtensions.data()
     };
 
-    if (
-      vkCreateDevice(_choosenGPU, &deviceCreateInfo, nullptr, &_device) !=
-      VK_SUCCESS
-    ) {
+    if (vkCreateDevice(_choosenGPU, &deviceCreateInfo, nullptr, &_device) !=
+        VK_SUCCESS) {
       _logger.logFatal(ENGINE, "Failed to create Vulkan device !");
     }
 
@@ -1064,11 +1232,13 @@ void Engine::initDescriptors() {
   _logger.logRAM(ENGINE, EINIT, "Initializing descriptors...");
   #endif
 
-  std::vector<DescriptorAllocator::PoolSizeRatio> sizes = {
-    {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1}
+  std::vector<DescriptorAllocatorGrowable::PoolSizeRatio> sizes = {
+    {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1},
+    {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1},
+    {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 2}
   };
 
-  globalDescriptorAllocator.initPool(_device, 10, sizes);
+  globalDescriptorAllocator.init(_device, 10, sizes);
 
   {
     DescriptorLayoutBuilder builder;
@@ -1077,30 +1247,57 @@ void Engine::initDescriptors() {
       builder.build(_device, VK_SHADER_STAGE_COMPUTE_BIT);
   }
 
+  {
+    DescriptorLayoutBuilder builder;
+    builder.addBinding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+    _gpuSceneDataDescriptorLayout = builder.build(
+      _device, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT
+    );
+  }
+
+  {
+    DescriptorLayoutBuilder builder;
+    builder.addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
+    _singleImageDescriptorLayout =
+      builder.build(_device, VK_SHADER_STAGE_FRAGMENT_BIT);
+  }
+
   _drawImageDescriptors =
     globalDescriptorAllocator.allocate(_device, _drawImageDescriptorLayout);
 
-  VkDescriptorImageInfo imgInfo{
-    .imageView = _drawImage.imageView, .imageLayout = VK_IMAGE_LAYOUT_GENERAL
-  };
+  DescriptorWriter writer;
+  writer.writeImage(
+    0,
+    _drawImage.imageView,
+    VK_NULL_HANDLE,
+    VK_IMAGE_LAYOUT_GENERAL,
+    VK_DESCRIPTOR_TYPE_STORAGE_IMAGE
+  );
 
-  VkWriteDescriptorSet drawImageWrite = {
-    .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-    .pNext = nullptr,
-    .dstSet = _drawImageDescriptors,
-    .dstBinding = 0,
-    .descriptorCount = 1,
-    .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
-    .pImageInfo = &imgInfo
-  };
+  writer.updateSet(_device, _drawImageDescriptors);
 
-  vkUpdateDescriptorSets(_device, 1, &drawImageWrite, 0, nullptr);
+  for (int i = 0; i < FRAME_OVERLAP; i++) {
+    // Create a descriptor pool
+    std::vector<DescriptorAllocatorGrowable::PoolSizeRatio> frameSizes = {
+      {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 3},
+      {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 3},
+      {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 3},
+      {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 4},
+    };
+
+    _frames[i]._frameDescriptors = DescriptorAllocatorGrowable{};
+    _frames[i]._frameDescriptors.init(_device, 1000, frameSizes);
+
+    _mainDeletionQueue.pushFunction([&, i]() {
+      _frames[i]._frameDescriptors.destroyPools(_device);
+    });
+  }
 
   _mainDeletionQueue.pushFunction([this]() {
   #ifdef DEBUG
     _logger.logConsole(CLEANUP, EINFO, "Descriptors sets");
   #endif
-    globalDescriptorAllocator.destroyPool(_device);
+    globalDescriptorAllocator.destroyPools(_device);
 
     vkDestroyDescriptorSetLayout(_device, _drawImageDescriptorLayout, nullptr);
   });
@@ -1229,6 +1426,8 @@ void Engine::initPipelines() {
   // GRAPHICS PIPELINES
   initMeshPipeline();
 
+  metalRoughMaterial.buildPipelines(this);
+
   #ifdef DEBUG
   _logger.logRAM(ENGINE, EINIT, "Pipelines initialized !");
   #endif
@@ -1354,7 +1553,7 @@ void Engine::initMeshPipeline() {
   #endif
   VkShaderModule triangleFragShader;
   if (!vkutil::loadShaderModule(
-        "shaders/colored_triangle_fragment.spv", _device, &triangleFragShader
+        "shaders/tex_image.spv", _device, &triangleFragShader
       )) {
     _logger.logFatal(
       ENGINE, "Error when building the triangle fragment shader module"
@@ -1382,14 +1581,16 @@ void Engine::initMeshPipeline() {
 
   VkPushConstantRange bufferRange{};
   bufferRange.offset = 0;
-  bufferRange.size =
-    offsetof(GPUDrawPushConstants, vertexBuffer) + sizeof(VkDeviceAddress);
+  bufferRange.size = sizeof(GPUDrawPushConstants);
+  // offsetof(GPUDrawPushConstants, vertexBuffer) + sizeof(VkDeviceAddress);
   bufferRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
 
   VkPipelineLayoutCreateInfo pipelineLayoutInfo =
     vkinit::pipelineLayoutCreateInfo();
   pipelineLayoutInfo.pPushConstantRanges = &bufferRange;
   pipelineLayoutInfo.pushConstantRangeCount = 1;
+  pipelineLayoutInfo.pSetLayouts = &_singleImageDescriptorLayout;
+  pipelineLayoutInfo.setLayoutCount = 1;
 
   VK_CHECK(vkCreatePipelineLayout(
     _device, &pipelineLayoutInfo, nullptr, &_meshPipelineLayout
@@ -1454,6 +1655,7 @@ AllocatedBuffer Engine::createBuffer(
   VmaMemoryUsage memoryUsage
 ) {
   #ifdef DEBUG
+  /*
   _logger.logRAM(
     ENGINE,
     EINIT,
@@ -1461,6 +1663,7 @@ AllocatedBuffer Engine::createBuffer(
     (float)allocSize / 1024.0f,
     string_VkBufferUsageFlags(usage)
   );
+  */
   _gpuMemusage += allocSize;
   #endif
   // Allocate the buffer
@@ -1578,6 +1781,134 @@ GPUMeshBuffers Engine::uploadMesh(
   return newSurface;
 }
 
+//================================
+//=== Texture-related functions ==
+//================================
+
+AllocatedImage Engine::createImage(
+  VkExtent3D size,
+  VkFormat format,
+  VkImageUsageFlags usage,
+  bool mipmapped
+) {
+  AllocatedImage newImage;
+  newImage.imageFormat = format;
+  newImage.imageExtent = size;
+
+  VkImageCreateInfo imgInfo = vkinit::imageCreateInfo(format, usage, size);
+  if (mipmapped) {
+    imgInfo.mipLevels =
+      static_cast<uint32_t>(
+        std::floor(std::log2(std::max(size.width, size.height)))
+      ) +
+      1;
+  }
+
+  // Always allocate images on dedicated GPU memory
+  VmaAllocationCreateInfo allocinfo = {
+    .usage = VMA_MEMORY_USAGE_GPU_ONLY,
+    .requiredFlags = VkMemoryPropertyFlags(VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
+  };
+
+  // Allocate and create the image
+  VK_CHECK(vmaCreateImage(
+    _allocator,
+    &imgInfo,
+    &allocinfo,
+    &newImage.image,
+    &newImage.allocation,
+    nullptr
+  ));
+
+  // If the format is a depth format, we will need to have it use the correct
+  // aspect flag
+  VkImageAspectFlags aspectFlag = VK_IMAGE_ASPECT_COLOR_BIT;
+  if (format == VK_FORMAT_D32_SFLOAT) {
+    aspectFlag = VK_IMAGE_ASPECT_DEPTH_BIT;
+  }
+
+  // Build a image-view for the image
+  VkImageViewCreateInfo viewInfo =
+    vkinit::imageViewCreateInfo(format, newImage.image, aspectFlag);
+  viewInfo.subresourceRange.levelCount = imgInfo.mipLevels;
+
+  VK_CHECK(vkCreateImageView(_device, &viewInfo, nullptr, &newImage.imageView));
+
+  return newImage;
+}
+
+AllocatedImage Engine::createImage(
+  void* data,
+  VkExtent3D size,
+  VkFormat format,
+  VkImageUsageFlags usage,
+  bool mipmapped
+) {
+  size_t dataSize = size.depth * size.width * size.height * 4;
+  AllocatedBuffer uploadbuffer = createBuffer(
+    dataSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU
+  );
+
+  memcpy(uploadbuffer.info.pMappedData, data, dataSize);
+
+  AllocatedImage newImage = createImage(
+    size,
+    format,
+    usage | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+    mipmapped
+  );
+
+  immediateSubmit([&](VkCommandBuffer cmd) {
+    vkutil::transitionImage(
+      cmd,
+      newImage.image,
+      VK_IMAGE_LAYOUT_UNDEFINED,
+      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL
+    );
+
+    VkBufferImageCopy copyRegion = {
+      .bufferOffset = 0,
+      .bufferRowLength = 0,
+      .bufferImageHeight = 0,
+
+      .imageSubresource =
+        {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+         .mipLevel = 0,
+         .baseArrayLayer = 0,
+         .layerCount = 1},
+      .imageExtent = size
+    };
+
+    // copy the buffer into the image
+    vkCmdCopyBufferToImage(
+      cmd,
+      uploadbuffer.buffer,
+      newImage.image,
+      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+      1,
+      &copyRegion
+    );
+
+    vkutil::transitionImage(
+      cmd,
+      newImage.image,
+      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+    );
+  });
+
+  destroyBuffer(uploadbuffer);
+
+  return newImage;
+}
+
+void Engine::destroyImage(
+  const AllocatedImage& img
+) {
+  vkDestroyImageView(_device, img.imageView, nullptr);
+  vmaDestroyImage(_allocator, img.image, img.allocation);
+}
+
 //==============================
 //=== Default data functions ===
 //==============================
@@ -1613,6 +1944,112 @@ void Engine::initDefaultData() {
   // Load the mesh
   testMeshes = loadGltfMeshes(this, _modelPath).value();
 
+  // Create textures
+  // 3 default textures, white, grey, black. 1 pixel each
+  uint32_t white = glm::packUnorm4x8(glm::vec4(1, 1, 1, 1));
+  _whiteImage = createImage(
+    (void*)&white,
+    VkExtent3D{1, 1, 1},
+    VK_FORMAT_R8G8B8A8_UNORM,
+    VK_IMAGE_USAGE_SAMPLED_BIT
+  );
+
+  uint32_t grey = glm::packUnorm4x8(glm::vec4(0.66f, 0.66f, 0.66f, 1));
+  _greyImage = createImage(
+    (void*)&grey,
+    VkExtent3D{1, 1, 1},
+    VK_FORMAT_R8G8B8A8_UNORM,
+    VK_IMAGE_USAGE_SAMPLED_BIT
+  );
+
+  uint32_t black = glm::packUnorm4x8(glm::vec4(0, 0, 0, 0));
+  _blackImage = createImage(
+    (void*)&black,
+    VkExtent3D{1, 1, 1},
+    VK_FORMAT_R8G8B8A8_UNORM,
+    VK_IMAGE_USAGE_SAMPLED_BIT
+  );
+
+  // Checkerboard image
+  uint32_t magenta = glm::packUnorm4x8(glm::vec4(1, 0, 1, 1));
+  std::array<uint32_t, 16 * 16> pixels; // for 16x16 checkerboard texture
+  for (int x = 0; x < 16; x++) {
+    for (int y = 0; y < 16; y++) {
+      pixels[y * 16 + x] = ((x % 2) ^ (y % 2)) ? magenta : black;
+    }
+  }
+  _errorCheckerboardImage = createImage(
+    pixels.data(),
+    VkExtent3D{16, 16, 1},
+    VK_FORMAT_R8G8B8A8_UNORM,
+    VK_IMAGE_USAGE_SAMPLED_BIT
+  );
+
+  VkSamplerCreateInfo sampl = {
+    .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
+    .magFilter = VK_FILTER_NEAREST,
+    .minFilter = VK_FILTER_NEAREST
+  };
+
+  vkCreateSampler(_device, &sampl, nullptr, &_defaultSamplerNearest);
+
+  // Overwrite the filters for the next thing
+  sampl.magFilter = VK_FILTER_LINEAR;
+  sampl.minFilter = VK_FILTER_LINEAR;
+
+  vkCreateSampler(_device, &sampl, nullptr, &_defaultSamplerLinear);
+
+  // PBR
+
+  GLTFMetallic_Roughness::MaterialResources materialResources;
+  // Default the material textures
+  materialResources.colorImage = _whiteImage;
+  materialResources.colorSampler = _defaultSamplerLinear;
+  materialResources.metalRoughImage = _whiteImage;
+  materialResources.metalRoughSampler = _defaultSamplerLinear;
+
+  // Set the uniform buffer for the material data
+  AllocatedBuffer materialConstants = createBuffer(
+    sizeof(GLTFMetallic_Roughness::MaterialConstants),
+    VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+    VMA_MEMORY_USAGE_CPU_TO_GPU
+  );
+
+  // write the buffer
+  GLTFMetallic_Roughness::MaterialConstants* sceneUniformData =
+    (GLTFMetallic_Roughness::MaterialConstants*)
+      materialConstants.allocation->GetMappedData();
+  sceneUniformData->colorFactors = glm::vec4{1, 1, 1, 1};
+  sceneUniformData->metalRoughFactors = glm::vec4{1, 0.5, 0, 0};
+
+  _mainDeletionQueue.pushFunction([=, this]() {
+    destroyBuffer(materialConstants);
+  });
+
+  materialResources.dataBuffer = materialConstants.buffer;
+  materialResources.dataBufferOffset = 0;
+
+  defaultData = metalRoughMaterial.writeMaterial(
+    _device,
+    MaterialPass::MainColor,
+    materialResources,
+    globalDescriptorAllocator
+  );
+
+  for (auto& m : testMeshes) {
+    std::shared_ptr<MeshNode> newNode = std::make_shared<MeshNode>();
+    newNode->mesh = m;
+
+    newNode->localTransform = glm::mat4{1.f};
+    newNode->worldTransform = glm::mat4{1.f};
+
+    for (auto& s : newNode->mesh->surfaces) {
+      s.material = std::make_shared<GLTFMaterial>(defaultData);
+    }
+
+    loadedNodes[m->name] = std::move(newNode);
+  }
+
   // Delete the default data on engine shutdown
   _mainDeletionQueue.pushFunction([this]() {
   #ifdef DEBUG
@@ -1620,6 +2057,13 @@ void Engine::initDefaultData() {
   #endif
     destroyBuffer(rectangle.indexBuffer);
     destroyBuffer(rectangle.vertexBuffer);
+    vkDestroySampler(_device, _defaultSamplerNearest, nullptr);
+    vkDestroySampler(_device, _defaultSamplerLinear, nullptr);
+
+    destroyImage(_whiteImage);
+    destroyImage(_greyImage);
+    destroyImage(_blackImage);
+    destroyImage(_errorCheckerboardImage);
   });
   #ifdef DEBUG
   _logger.logRAM(ENGINE, EINIT, "Default data created !");
@@ -1690,13 +2134,12 @@ void Engine::buildImgui() {
   ImGui::ShowDemoWindow();
 
   // Viewport
-  if (
-    ImGui::Begin(
-      "Viewport",
-      nullptr,
-      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse
-    )
-  ) {
+  if (ImGui::Begin(
+        "Viewport",
+        nullptr,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse
+      )) {
+    _viewportHovered = ImGui::IsWindowHovered();
     ImVec2 size = ImGui::GetWindowSize();
     if (size.x > 0 && size.y > 0) {
       // Panel size is used to determine
@@ -1723,6 +2166,8 @@ void Engine::buildImgui() {
 
     ImGui::SliderFloat("Render scale", &renderScale, 0.3f, 1.0f);
     ImGui::SliderInt("Mesh Index", &meshIndex, 0, (int)testMeshes.size() - 1);
+
+    ImGui::SliderFloat("Camera speed", &_camera.moveSpeed, 0.3f, 10.0f);
 
     ImGui::Text("Selected effect: %s", selected.name);
 
@@ -1785,11 +2230,12 @@ void Engine::destroySwapchain() {
   #ifdef DEBUG
   _logger.logConsole(CLEANUP, EINFO, "Swapchain");
   #endif
-  vkDestroySwapchainKHR(_device, _swapchain, nullptr);
 
   for (uint32_t i = 0; i < _swapchainImageViews.size(); i++) {
     vkDestroyImageView(_device, _swapchainImageViews[i], nullptr);
   }
+
+  vkDestroySwapchainKHR(_device, _swapchain, nullptr);
 }
 
 void Engine::drawBackground(
@@ -1845,119 +2291,116 @@ void Engine::drawBackground(
 void Engine::drawGeometry(
   VkCommandBuffer cmd
 ) {
-  // Store some info
-  uint32_t width = _drawExtent.width;
-  uint32_t height = _drawExtent.height;
-  // Begin rendering
-  // Some info structs
-  VkRenderingAttachmentInfo colorAttachment{vkinit::attachmentInfo(
+  // begin a render pass  connected to our draw image
+  VkRenderingAttachmentInfo colorAttachment = vkinit::attachmentInfo(
     _drawImage.imageView, nullptr, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
-  )};
-  VkRenderingAttachmentInfo depthAttachement{vkinit::depthAttachmentInfo(
+  );
+  VkRenderingAttachmentInfo depthAttachment = vkinit::depthAttachmentInfo(
     _depthImage.imageView, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL
-  )};
+  );
 
-  VkRenderingInfo renderInfo{
-    vkinit::renderingInfo(_drawExtent, &colorAttachment, &depthAttachement)
-  };
-
+  VkRenderingInfo renderInfo =
+    vkinit::renderingInfo(_drawExtent, &colorAttachment, &depthAttachment);
   vkCmdBeginRendering(cmd, &renderInfo);
 
-  // Bind the mesh pipeline
-  vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _meshPipeline);
+  // vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _trianglePipeline);
 
-  // Dynamic viewport and scissor
-  VkViewport viewport = {
-    .x = 0,
-    .y = 0,
-    .width = (float)width,
-    .height = (float)height,
-    .minDepth = 0.f,
-    .maxDepth = 1.f
-  };
+  // set dynamic viewport and scissor
+  VkViewport viewport = {};
+  viewport.x = 0;
+  viewport.y = 0;
+  viewport.width = _drawExtent.width;
+  viewport.height = _drawExtent.height;
+  viewport.minDepth = 0.f;
+  viewport.maxDepth = 1.f;
 
   vkCmdSetViewport(cmd, 0, 1, &viewport);
 
-  VkRect2D scissor = {
-    .offset = {.x = 0, .y = 0},
-    .extent = {.width = (uint32_t)width, .height = (uint32_t)height}
-  };
+  VkRect2D scissor = {};
+  scissor.offset.x = 0;
+  scissor.offset.y = 0;
+  scissor.extent.width = viewport.width;
+  scissor.extent.height = viewport.height;
 
   vkCmdSetScissor(cmd, 0, 1, &scissor);
 
-  GPUDrawPushConstants pushConstants;
-  pushConstants.worldMatrix = glm::mat4{1.0f};
-  pushConstants.vertexBuffer = rectangle.vertexBufferAddress;
+  vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _meshPipeline);
 
-  vkCmdPushConstants(
-    cmd,
-    _meshPipelineLayout,
-    VK_SHADER_STAGE_VERTEX_BIT,
+  // allocate a new uniform buffer for the scene data
+  AllocatedBuffer gpuSceneDataBuffer = createBuffer(
+    sizeof(GPUSceneData),
+    VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+    VMA_MEMORY_USAGE_CPU_TO_GPU
+  );
+
+  // add it to the deletion queue of this frame so it gets deleted once its been
+  // used
+  getCurrentFrame()._deletionQueue.pushFunction([=, this]() {
+    destroyBuffer(gpuSceneDataBuffer);
+  });
+
+  // write the buffer
+  GPUSceneData* sceneUniformData =
+    (GPUSceneData*)gpuSceneDataBuffer.allocation->GetMappedData();
+  *sceneUniformData = sceneData;
+
+  // create a descriptor set that binds that buffer and update it
+  VkDescriptorSet globalDescriptor =
+    getCurrentFrame()._frameDescriptors.allocate(
+      _device, _gpuSceneDataDescriptorLayout
+    );
+
+  DescriptorWriter writer;
+  writer.writeBuffer(
     0,
-    offsetof(GPUDrawPushConstants, vertexBuffer) + sizeof(VkDeviceAddress),
-    &pushConstants
-  );
-
-  vkCmdBindIndexBuffer(
-    cmd, rectangle.indexBuffer.buffer, 0, VK_INDEX_TYPE_UINT32
-  );
-
-  // Draw the rectangle
-  vkCmdDrawIndexed(cmd, 6, 1, 0, 0, 0);
-
-  // Makes it turn
-  static auto startTime = std::chrono::high_resolution_clock::now();
-
-  auto currentTime = std::chrono::high_resolution_clock::now();
-  float time = std::chrono::duration<float, std::chrono::seconds::period>(
-                 currentTime - startTime
-  )
-                 .count();
-
-  // Model
-  glm::mat4 model = rotate(
-    glm::mat4(1.0f),
-    time / 10 * glm::radians(90.0f),
-    glm::vec3(0.0f, 0.0f, 1.0f)
-  ); // turn
-     // Correct the matrix
-  glm::mat4 view = glm::translate(glm::vec3{0, 0, -5});
-  // Camera projection
-  glm::mat4 projection = glm::perspective(
-    glm::radians(70.0f),
-    (float)_drawExtent.width / (float)_drawExtent.height,
-    10000.0f,
-    0.1f
-  );
-  // Invert the Y direction
-  projection[1][1] *= -1;
-  pushConstants.worldMatrix = projection * view * model;
-
-  pushConstants.vertexBuffer =
-    testMeshes[meshIndex]->meshBuffers.vertexBufferAddress;
-  vkCmdPushConstants(
-    cmd,
-    _meshPipelineLayout,
-    VK_SHADER_STAGE_VERTEX_BIT,
+    gpuSceneDataBuffer.buffer,
+    sizeof(GPUSceneData),
     0,
-    sizeof(GPUDrawPushConstants),
-    &pushConstants
+    VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER
   );
-  vkCmdBindIndexBuffer(
-    cmd,
-    testMeshes[meshIndex]->meshBuffers.indexBuffer.buffer,
-    0,
-    VK_INDEX_TYPE_UINT32
-  );
+  writer.updateSet(_device, globalDescriptor);
 
-  vkCmdDrawIndexed(
-    cmd,
-    testMeshes[meshIndex]->surfaces[0].count,
-    1,
-    testMeshes[meshIndex]->surfaces[0].startIndex,
-    0,
-    0
-  );
+  for (const RenderObject& draw : mainDrawContext.OpaqueSurfaces) {
+    vkCmdBindPipeline(
+      cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, draw.material->pipeline->pipeline
+    );
+    vkCmdBindDescriptorSets(
+      cmd,
+      VK_PIPELINE_BIND_POINT_GRAPHICS,
+      draw.material->pipeline->layout,
+      0,
+      1,
+      &globalDescriptor,
+      0,
+      nullptr
+    );
+    vkCmdBindDescriptorSets(
+      cmd,
+      VK_PIPELINE_BIND_POINT_GRAPHICS,
+      draw.material->pipeline->layout,
+      1,
+      1,
+      &draw.material->materialSet,
+      0,
+      nullptr
+    );
+
+    vkCmdBindIndexBuffer(cmd, draw.indexBuffer, 0, VK_INDEX_TYPE_UINT32);
+
+    GPUDrawPushConstants pushConstants;
+    pushConstants.vertexBuffer = draw.vertexBufferAddress;
+    pushConstants.worldMatrix = draw.transform;
+    vkCmdPushConstants(
+      cmd,
+      draw.material->pipeline->layout,
+      VK_SHADER_STAGE_VERTEX_BIT,
+      0,
+      sizeof(GPUDrawPushConstants),
+      &pushConstants
+    );
+
+    vkCmdDrawIndexed(cmd, draw.indexCount, 1, draw.firstIndex, 0, 0);
+  }
 
   vkCmdEndRendering(cmd);
 }
@@ -2022,6 +2465,10 @@ void Engine::resizeSwapchain() {
 
   int w, h;
   glfwGetFramebufferSize(window, &w, &h);
+
+  if (h == 0 || w == 0) {
+    return; // Invalid dimentions, did the icon check failed ?
+  }
 
   _windowExtent.width = w;
   _windowExtent.height = h;
@@ -2097,6 +2544,222 @@ void Engine::getAvailableGPU() {
     );
   }
   vkb::destroy_instance(vkbInst);
+}
+
+//==================================
+//=== PBR/GLTF-Related functions ===
+//==================================
+// Uh maybe change the title
+
+void GLTFMetallic_Roughness::buildPipelines(
+  Engine* engine
+) {
+  auto& alogger = engine->_logger;
+  VkShaderModule meshFragShader;
+  if (!vkutil::loadShaderModule(
+        "shaders/mesh_frag.spv", engine->_device, &meshFragShader
+      )) {
+    logger.logFatal(
+      LogModule::ENGINE,
+      "Failed to build the triangle fragment shader module !"
+    ); // Todo, change the module to be smth else than engine
+  } else {
+  #ifdef DEBUG
+    logger.logRAM(
+      LogModule::ENGINE,
+      LogLevel::EINIT,
+      "GLTF metallic roughness fragment shader loaded !"
+    );
+  #endif
+  }
+
+  VkShaderModule meshVertexShader;
+  if (!vkutil::loadShaderModule(
+        "shaders/mesh_vert.spv", engine->_device, &meshVertexShader
+      )) {
+    logger.logFatal(
+      LogModule::ENGINE, "Failed to build the triangle vertex shader module !"
+    );
+  } else {
+  #ifdef DEBUG
+    logger.logRAM(
+      LogModule::ENGINE,
+      LogLevel::EINIT,
+      "GLTF metallic roughness vertex shader loaded !"
+    );
+  #endif
+  }
+
+  VkPushConstantRange matrixRange{};
+  matrixRange.offset = 0;
+  matrixRange.size = sizeof(GPUDrawPushConstants);
+  matrixRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
+
+  DescriptorLayoutBuilder layoutBuilder;
+  layoutBuilder.addBinding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+  layoutBuilder.addBinding(1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
+  layoutBuilder.addBinding(2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
+
+  materialLayout = layoutBuilder.build(
+    engine->_device, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT
+  );
+
+  VkDescriptorSetLayout layouts[] = {
+    engine->_gpuSceneDataDescriptorLayout, materialLayout
+  };
+
+  VkPipelineLayoutCreateInfo meshLayoutInfo =
+    vkinit::pipelineLayoutCreateInfo();
+  meshLayoutInfo.setLayoutCount = 2;
+  meshLayoutInfo.pSetLayouts = layouts;
+  meshLayoutInfo.pPushConstantRanges = &matrixRange;
+  meshLayoutInfo.pushConstantRangeCount = 1;
+
+  VkPipelineLayout newLayout;
+  VK_CHECK(vkCreatePipelineLayout(
+    engine->_device, &meshLayoutInfo, nullptr, &newLayout
+  ));
+
+  opaquePipeline.layout = newLayout;
+  transparentPipeline.layout = newLayout;
+
+  // build the stage-create-info for both vertex and fragment stages. This lets
+  // the pipeline know the shader modules per stage
+  PipelineBuilder pipelineBuilder;
+  pipelineBuilder.setShaders(meshVertexShader, meshFragShader);
+  pipelineBuilder.setInputTopology(VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST);
+  pipelineBuilder.setPolygonMode(VK_POLYGON_MODE_FILL);
+  pipelineBuilder.setCullMode(VK_CULL_MODE_NONE, VK_FRONT_FACE_CLOCKWISE);
+  pipelineBuilder.setMultisamplingNone();
+  pipelineBuilder.disableBlending();
+  pipelineBuilder.enableDepthtest(true, VK_COMPARE_OP_GREATER_OR_EQUAL);
+
+  // render format
+  pipelineBuilder.setColorAttachmentFormat(engine->_drawImage.imageFormat);
+  pipelineBuilder.setDepthFormat(engine->_depthImage.imageFormat);
+
+  // use the triangle layout we created
+  pipelineBuilder._pipelineLayout = newLayout;
+
+  // finally build the pipeline
+  opaquePipeline.pipeline = pipelineBuilder.buildPipeline(engine->_device);
+
+  // create the transparent variant
+  pipelineBuilder.enableBlendingAdditive();
+
+  pipelineBuilder.enableDepthtest(false, VK_COMPARE_OP_GREATER_OR_EQUAL);
+
+  transparentPipeline.pipeline = pipelineBuilder.buildPipeline(engine->_device);
+
+  vkDestroyShaderModule(engine->_device, meshFragShader, nullptr);
+  vkDestroyShaderModule(engine->_device, meshVertexShader, nullptr);
+}
+
+MaterialInstance GLTFMetallic_Roughness::writeMaterial(
+  VkDevice device,
+  MaterialPass pass,
+  const MaterialResources& resources,
+  DescriptorAllocatorGrowable& descriptorAllocator
+) {
+  MaterialInstance matData;
+  matData.passType = pass;
+  if (pass == MaterialPass::Transparent) {
+    matData.pipeline = &transparentPipeline;
+  } else {
+    matData.pipeline = &opaquePipeline;
+  }
+
+  matData.materialSet = descriptorAllocator.allocate(device, materialLayout);
+
+  writer.clear();
+  writer.writeBuffer(
+    0,
+    resources.dataBuffer,
+    sizeof(MaterialConstants),
+    resources.dataBufferOffset,
+    VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER
+  );
+  writer.writeImage(
+    1,
+    resources.colorImage.imageView,
+    resources.colorSampler,
+    VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+    VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
+  );
+  writer.writeImage(
+    2,
+    resources.metalRoughImage.imageView,
+    resources.metalRoughSampler,
+    VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+    VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
+  );
+
+  writer.updateSet(device, matData.materialSet);
+
+  return matData;
+}
+
+void MeshNode::Draw(
+  const glm::mat4& topMatrix,
+  DrawContext& ctx
+) {
+  glm::mat4 nodeMatrix = topMatrix * worldTransform;
+
+  for (auto& s : mesh->surfaces) {
+    RenderObject def;
+    def.indexCount = s.count;
+    def.firstIndex = s.startIndex;
+    def.indexBuffer = mesh->meshBuffers.indexBuffer.buffer;
+    def.material = &s.material->data;
+
+    def.transform = nodeMatrix;
+    def.vertexBufferAddress = mesh->meshBuffers.vertexBufferAddress;
+
+    ctx.OpaqueSurfaces.push_back(def);
+  }
+
+  // recurse down
+  Node::Draw(topMatrix, ctx);
+}
+
+//====================================
+//=== "Gameplay"-related functions ===
+//====================================
+
+void Engine::updateScene() {
+  mainDrawContext.OpaqueSurfaces.clear();
+
+  loadedNodes["Suzanne"]->Draw(glm::mat4{1.f}, mainDrawContext);
+  for (int x = 0; x < 20; x++) {
+    for (int z = 0; z < 20; z++) {
+      for (int y = 0; y < 20; y++) {
+
+        glm::mat4 scale = glm::scale(glm::vec3{0.2});
+        glm::mat4 translation = glm::translate(glm::vec3{x, y, z});
+
+        loadedNodes["Cube"]->Draw(translation * scale, mainDrawContext);
+      }
+    }
+  }
+
+  sceneData.view = sceneData.view = _camera.getViewMatrix();
+  // camera projection
+  sceneData.proj = glm::perspective(
+    glm::radians(70.f),
+    (float)_viewportPanelSize.width / (float)_viewportPanelSize.height,
+    10000.f,
+    0.1f
+  );
+
+  // invert the Y direction on projection matrix so that we are more similar
+  // to opengl and gltf axis
+  sceneData.proj[1][1] *= -1;
+  sceneData.viewproj = sceneData.proj * sceneData.view;
+
+  // some default lighting parameters
+  sceneData.ambientColor = glm::vec4(.1f);
+  sceneData.sunlightColor = glm::vec4(1.f);
+  sceneData.sunlightDirection = glm::vec4(0, 1, 0.5, 1.f);
 }
 
 #endif

@@ -6,12 +6,19 @@
 // Other includes
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <unordered_map>
 
 // Stucts
+struct GLTFMaterial {
+    MaterialInstance data;
+};
+
 struct GeoSurface {
     uint32_t startIndex;
     uint32_t count;
+
+    std::shared_ptr<GLTFMaterial> material;
 };
 
 struct MeshAsset {
@@ -57,6 +64,13 @@ std::optional<std::vector<std::shared_ptr<MeshAsset>>> loadGltfMeshes(
   constexpr auto gltfOptions{fastgltf::Options::LoadExternalBuffers};
 
   auto load = parser.loadGltf(data.get(), filePath.parent_path(), gltfOptions);
+
+  // Debug things
+  #ifdef DEBUG
+  if (fastgltf::validate(load.get()) != fastgltf::Error::None) {
+    logger.logFatal(LogModule::ENGINE, "GLTF file is not up to spec !");
+  }
+  #endif
 
   if (load) {
     gltf = std::move(load.get());
@@ -148,9 +162,8 @@ std::optional<std::vector<std::shared_ptr<MeshAsset>>> loadGltfMeshes(
       }
 
       // --- Normals ---
-      if (
-        auto normals = p.findAttribute("NORMAL"); normals != p.attributes.end()
-      ) {
+      if (auto normals = p.findAttribute("NORMAL");
+          normals != p.attributes.end()) {
         fastgltf::iterateAccessorWithIndex<glm::vec3>(
           gltf,
           gltf.accessors[normals->accessorIndex],
@@ -173,9 +186,8 @@ std::optional<std::vector<std::shared_ptr<MeshAsset>>> loadGltfMeshes(
       }
 
       // --- Vertex Colors ---
-      if (
-        auto colors = p.findAttribute("COLOR_0"); colors != p.attributes.end()
-      ) {
+      if (auto colors = p.findAttribute("COLOR_0");
+          colors != p.attributes.end()) {
         fastgltf::iterateAccessorWithIndex<glm::vec4>(
           gltf,
           gltf.accessors[colors->accessorIndex],
@@ -197,13 +209,6 @@ std::optional<std::vector<std::shared_ptr<MeshAsset>>> loadGltfMeshes(
     newmesh.meshBuffers = engine->uploadMesh(indices, vertices);
     meshes.emplace_back(std::make_shared<MeshAsset>(std::move(newmesh)));
   }
-
-  // Debug things
-  #ifdef DEBUG
-  if (fastgltf::validate(load.get()) != fastgltf::Error::None) {
-    logger.logFatal(LogModule::ENGINE, "gltf file is not up to spec !");
-  }
-  #endif
 
   return meshes;
 }

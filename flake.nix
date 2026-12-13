@@ -61,6 +61,7 @@
           tinyobjloader
           tinygltf
           stb
+          clang-tools
 
           # Build
           cmake

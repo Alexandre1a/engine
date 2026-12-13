@@ -64,8 +64,8 @@ int main(
   char* argv[]
 ) {
   // Classes we need
-  Engine engine;
-  ArgHandler handler;
+  Engine engine{};
+  ArgHandler handler{};
 
   // Exemple of overwriting a class value
   // engine._windowExtent = { 67, 67 };

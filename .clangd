@@ -12,3 +12,5 @@ CompileFlags:
     - -DSERVER_INIT_IMPL
     - -DSERVER_IMPL
     - -DLOADER_IMPL
+    - -DCAMERA_IMPL
+    - -DINPUT_IMPL

@@ -28,9 +28,6 @@ void Callback::keyboardCallback(
   int action,
   int mods
 ) {
-  #ifdef DEBUG
-  logger.logRAM(LogModule::GLFW, LogLevel::EINFO, "Key pressed, key {}", key);
-  #endif
 }
 
 #endif

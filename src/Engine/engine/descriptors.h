@@ -91,12 +91,43 @@ struct DescriptorAllocator {
     );
 };
 
+struct DescriptorWriter {
+    // std::deque garantees the validity of the elments's pointers valid
+    std::deque<VkDescriptorImageInfo> imageInfos;
+    std::deque<VkDescriptorBufferInfo> bufferInfos;
+    std::vector<VkWriteDescriptorSet> writes;
+
+    void writeImage(
+      int binding,
+      VkImageView image,
+      VkSampler sampler,
+      VkImageLayout layout,
+      VkDescriptorType type
+    );
+
+    void writeBuffer(
+      int binding,
+      VkBuffer buffer,
+      size_t size,
+      size_t offset,
+      VkDescriptorType type
+    );
+
+    void clear();
+    void updateSet(
+      VkDevice device,
+      VkDescriptorSet set
+    );
+};
+
 #endif
 
 #ifdef DESCRIPTORS_IMPL
 #ifndef DESCRIPTORS_IMPL_H
   #define DESCRIPTORS_IMPL_H
 // The actual implementation
+
+// Descriptor layout builder
 
 void DescriptorLayoutBuilder::addBinding(
   uint32_t binding,
@@ -178,6 +209,8 @@ VkDescriptorSetLayout DescriptorLayoutBuilder::build(
   #endif
   return set;
 }
+
+// Descriptor allocator (classic)
 
 void DescriptorAllocator::initPool(
   VkDevice device,
@@ -261,14 +294,11 @@ VkDescriptorSet DescriptorAllocator::allocate(
   return ds;
 }
 
+// Descriptor allocator (growable)
+
 VkDescriptorPool DescriptorAllocatorGrowable::getPool(
   VkDevice device
 ) {
-  #ifdef DEBUG
-  logger.logConsole(
-    LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EINFO, "Choosing a pool..."
-  );
-  #endif
   VkDescriptorPool newPool;
   if (readyPools.size() != 0) {
     newPool = readyPools.back();
@@ -289,12 +319,6 @@ VkDescriptorPool DescriptorAllocatorGrowable::getPool(
       setsPerPool = MAX_SETS_PER_POOLS; // Caps the max sets
     }
   }
-
-  #ifdef DEBUG
-  logger.logConsole(
-    LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EINFO, "Pool chosen !"
-  );
-  #endif
   return newPool;
 }
 
@@ -327,12 +351,6 @@ VkDescriptorPool DescriptorAllocatorGrowable::createPool(
 
   VkDescriptorPool newPool;
   vkCreateDescriptorPool(device, &poolInfo, nullptr, &newPool);
-
-  #ifdef DEBUG
-  logger.logConsole(
-    LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EINFO, "Pool created !"
-  );
-  #endif
   // Never forget, return always last !
   return newPool;
 }
@@ -365,6 +383,19 @@ void DescriptorAllocatorGrowable::init(
     LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EINIT, "Allocator initialised !"
   );
   #endif
+}
+
+void DescriptorAllocatorGrowable::clearPools(
+  VkDevice device
+) {
+  for (auto p : readyPools) {
+    vkResetDescriptorPool(device, p, 0);
+  }
+  for (auto p : fullPools) {
+    vkResetDescriptorPool(device, p, 0);
+    readyPools.push_back(p);
+  }
+  fullPools.clear();
 }
 
 void DescriptorAllocatorGrowable::destroyPools(
@@ -401,11 +432,6 @@ VkDescriptorSet DescriptorAllocatorGrowable::allocate(
   VkDescriptorSetLayout layout,
   void* pNext
 ) {
-  #ifdef DEBUG
-  logger.logConsole(
-    LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EINFO, "Allocating a pool..."
-  );
-  #endif
   // Create or get the pool to use
   VkDescriptorPool poolToUse = getPool(device);
 
@@ -441,13 +467,76 @@ VkDescriptorSet DescriptorAllocatorGrowable::allocate(
   }
 
   readyPools.push_back(poolToUse);
-  #ifdef DEBUG
-  logger.logConsole(
-    LogModule::DESCRIPTOR_ALLOCATOR, LogLevel::EINFO, "Pool allocated !"
-  );
-  #endif
   return ds;
 }
 
+// Descriptor writer
+
+void DescriptorWriter::writeBuffer(
+  int binding,
+  VkBuffer buffer,
+  size_t size,
+  size_t offset,
+  VkDescriptorType type
+) {
+  VkDescriptorBufferInfo& info = bufferInfos.emplace_back(
+    VkDescriptorBufferInfo{.buffer = buffer, .offset = offset, .range = size}
+  );
+
+  VkWriteDescriptorSet write = {
+    .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+    .dstSet = VK_NULL_HANDLE, // Empty for now until we need to write to it
+    .dstBinding = (uint32_t)binding,
+    .descriptorCount = 1,
+    .descriptorType = type,
+    .pBufferInfo = &info
+  };
+
+  writes.push_back(write);
+}
+
+void DescriptorWriter::writeImage(
+  int binding,
+  VkImageView image,
+  VkSampler sampler,
+  VkImageLayout layout,
+  VkDescriptorType type
+) {
+  VkDescriptorImageInfo& info = imageInfos.emplace_back(
+    VkDescriptorImageInfo{
+      .sampler = sampler, .imageView = image, .imageLayout = layout
+    }
+  );
+
+  VkWriteDescriptorSet write = {
+    .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+    .dstSet = VK_NULL_HANDLE, // left empty for now until we need to write it
+    .dstBinding = (uint32_t)binding,
+    .descriptorCount = 1,
+    .descriptorType = type,
+    .pImageInfo = &info
+  };
+
+  writes.push_back(write);
+}
+
+void DescriptorWriter::clear() {
+  imageInfos.clear();
+  writes.clear();
+  bufferInfos.clear();
+}
+
+void DescriptorWriter::updateSet(
+  VkDevice device,
+  VkDescriptorSet set
+) {
+  for (VkWriteDescriptorSet& write : writes) {
+    write.dstSet = set;
+  }
+
+  vkUpdateDescriptorSets(
+    device, (uint32_t)writes.size(), writes.data(), 0, nullptr
+  );
+}
 #endif
 #endif
