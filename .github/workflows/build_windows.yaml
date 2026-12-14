@@ -1,0 +1,44 @@
+name: Build VulkanEngine (Windows)
+
+on:
+  push:
+    branches: [vkguide]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive   # imgui est dans include/
+          fetch-depth: 0          # utile si BuildInfo appelle git describe
+
+      - name: Vulkan SDK (glslang, slangc, headers)
+        uses: jakoch/install-vulkan-sdk-action@v1
+        with:
+          vulkan_version: 1.4.304.1
+          install_runtime: true
+          cache: true
+
+      - name: MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_C_COMPILER=cl
+          -DCMAKE_CXX_COMPILER=cl
+          -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+
+      - name: Build
+        run: cmake --build build --target engine --parallel
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: VulkanEngine-windows-x64
+          path: build/engine/

@@ -16,6 +16,7 @@ check_ipo_supported(RESULT LTO_SUPPORTED OUTPUT LTO_ERROR)
 #                                glibc (and the Vulkan loader, loaded via volk)
 #   FETCH_DEPS + BUNDLE          bin/ + lib/, project libs shared in lib/,
 #                                system libstdc++ / libc / loader are used
+#   FETCH_DEPS (Windows)         MSVC, everything static (static CRT)
 # ---------------------------------------------------------------------------
 option(VULKANENGINE_PORTABLE
   "Build a Linux binary without Nix-specific runtime paths (static libs)"
@@ -32,6 +33,11 @@ option(VULKANENGINE_FETCH_DEPS
   OFF
 )
 
+option(VULKANENGINE_BUILD_SERVER
+  "Build the server binary"
+  ON
+)
+
 set(VULKANENGINE_PREBUILT_SHADERS "" CACHE PATH
   "Directory containing precompiled .spv files (skips glslang/slangc)"
 )
@@ -44,6 +50,22 @@ if((VULKANENGINE_PORTABLE OR VULKANENGINE_BUNDLE) AND NOT VULKANENGINE_FETCH_DEP
   message(FATAL_ERROR
     "PORTABLE/BUNDLE builds need -DVULKANENGINE_FETCH_DEPS=ON "
     "(Nix libraries must not leak into the result)")
+endif()
+
+if(WIN32)
+  if(VULKANENGINE_PORTABLE OR VULKANENGINE_BUNDLE)
+    message(FATAL_ERROR
+      "PORTABLE/BUNDLE are Linux-only. On Windows use -DVULKANENGINE_FETCH_DEPS=ON")
+  endif()
+  if(NOT VULKANENGINE_FETCH_DEPS)
+    message(FATAL_ERROR "Windows builds need -DVULKANENGINE_FETCH_DEPS=ON")
+  endif()
+endif()
+
+# Static CRT: no VC++ redistributable needed on the target machine.
+# Must be set before FetchContent so the fetched deps use the same runtime.
+if(MSVC AND NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -92,7 +114,7 @@ set(ENGINE_EXTRA_DEFINITIONS
 )
 
 if(VULKANENGINE_FETCH_DEPS)
-  # Portable = static libs, bundle = shared libs (in lib/)
+  # Portable / Windows = static libs, bundle = shared libs (in lib/)
   if(VULKANENGINE_BUNDLE)
     set(BUILD_SHARED_LIBS ON)
   else()
@@ -302,6 +324,16 @@ function ( addBinary BINARY_NAME )
     ${ENGINE_EXTRA_DEFINITIONS}
   )
 
+  # MSVC (must come after add_executable: the target has to exist)
+  if(MSVC)
+    # /bigobj : engine.h + imgui make for a very large translation unit
+    target_compile_options(${BINARY_NAME} PRIVATE /utf-8 /permissive- /Zc:__cplusplus /bigobj)
+    # NOMINMAX : otherwise windows.h breaks std::min / std::max
+    target_compile_definitions(${BINARY_NAME} PRIVATE
+      NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS
+    )
+  endif()
+
   if(BINARY_IMGUI)
     target_include_directories(${BINARY_NAME} PRIVATE
       ${CMAKE_SOURCE_DIR}/include/imgui
@@ -426,17 +458,20 @@ list(
   lib_list
   # Libs used
   glfw
-  fmt
-  vk-bootstrap
   CLI11::CLI11
   fastgltf
   sago::platform_folders
 )
 
 if(VULKANENGINE_FETCH_DEPS)
-  # No libvulkan at link time: volk loads libvulkan.so.1 at runtime.
+  # No libvulkan at link time: volk loads the Vulkan loader at runtime.
   # Remove what your code does not use (simdjson, glm...).
+  # `volk` is the compiled lib (same as volk::volk on the Nix side).
+  # If your code defines VOLK_IMPLEMENTATION itself, use volk::volk_headers
+  # in BOTH branches instead.
   list(APPEND lib_list
+    fmt::fmt
+    vk-bootstrap::vk-bootstrap
     volk
     Vulkan::Headers
     vk_utility_headers
@@ -445,8 +480,10 @@ if(VULKANENGINE_FETCH_DEPS)
     simdjson::simdjson
   )
 else()
-  # Nix: volk comes from nixpkgs (vulkan-volk); libvulkan is NOT linked
-  list(APPEND lib_list volk::volk)
+  # Nix: volk comes from nixpkgs (vulkan-volk); libvulkan is NOT linked.
+  # fmt and vk-bootstrap have no find_package here, so they are linked by bare
+  # name (-lfmt, -lvk-bootstrap) from the Nix shell, as before.
+  list(APPEND lib_list fmt vk-bootstrap volk::volk)
 endif()
 
 addBinary (
@@ -462,10 +499,12 @@ addBinary (
   LIBS ${lib_list}
 )
 
-addBinary (
-  server
-  SOURCE Server/main
-)
+if(VULKANENGINE_BUILD_SERVER)
+  addBinary (
+    server
+    SOURCE Server/main
+  )
+endif()
 
 # ---------------------------------------------------------------------------
 # Install (used for portable / bundle packaging)
@@ -474,7 +513,12 @@ addBinary (
 #   dist/LICENSE
 # Never bundled: libc, libstdc++, libvulkan, GL, X11, Wayland.
 # ---------------------------------------------------------------------------
-install(TARGETS engine server RUNTIME DESTINATION bin)
+set(INSTALL_TARGETS engine)
+if(VULKANENGINE_BUILD_SERVER)
+  list(APPEND INSTALL_TARGETS server)
+endif()
+
+install(TARGETS ${INSTALL_TARGETS} RUNTIME DESTINATION bin)
 install(DIRECTORY ${CMAKE_BINARY_DIR}/engine/shaders  DESTINATION bin OPTIONAL)
 install(DIRECTORY ${CMAKE_BINARY_DIR}/engine/models   DESTINATION bin OPTIONAL)
 install(DIRECTORY ${CMAKE_BINARY_DIR}/engine/textures DESTINATION bin OPTIONAL)

@@ -24,6 +24,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <vulkan/vk_enum_string_helper.h>
 #include <vulkan/vulkan.h>
 #include <vulkan/vulkan_core.h>
 
@@ -162,6 +163,11 @@ struct MeshNode : public Node {
     ) override;
 };
 
+struct PresentModeEntry {
+    VkPresentModeKHR mode;
+    const char* name;
+}; // Todo: à déplacer vers un renderer.h ou similiaire
+
 class Engine {
   public:
     //========== Class Members ==========
@@ -287,6 +293,9 @@ class Engine {
     InputHandler _input;
     double _lastFrameTime{0.0};
     bool _viewportHovered{false};
+
+    VkPresentModeKHR _presentMode{VK_PRESENT_MODE_FIFO_KHR};
+    std::vector<PresentModeEntry> _presentModeEntries; // Déjà triés
 
     void updateScene();
 
@@ -2080,10 +2089,39 @@ void Engine::createSwapchain(
 ) {
   #ifdef DEBUG
   _logger.logRAM(
-    ENGINE, EINIT, "Creating the Swapchain with dimensions {}x{}", width, height
+    ENGINE,
+    EINIT,
+    "Creating the Swapchain with dimensions {}x{} and present mode {}",
+    width,
+    height,
+    string_VkPresentModeKHR(_presentMode)
   );
   #endif
   vkb::SwapchainBuilder swapchainBuilder{_choosenGPU, _device, _surface};
+
+  static constexpr PresentModeEntry kAllPresentModes[] = {
+    {VK_PRESENT_MODE_FIFO_KHR, "FIFO (VSync)"},
+    {VK_PRESENT_MODE_FIFO_RELAXED_KHR, "FIFO Relaxed"},
+    {VK_PRESENT_MODE_MAILBOX_KHR, "Mailbox ('Uncapped')"},
+    {VK_PRESENT_MODE_IMMEDIATE_KHR, "Immediate (no VSync)"},
+  };
+
+  uint32_t count = 0;
+  vkGetPhysicalDeviceSurfacePresentModesKHR(
+    _choosenGPU, _surface, &count, nullptr
+  );
+  std::vector<VkPresentModeKHR> supported(count);
+  vkGetPhysicalDeviceSurfacePresentModesKHR(
+    _choosenGPU, _surface, &count, supported.data()
+  );
+
+  // Builds a filtered list of available present modes
+  _presentModeEntries.clear();
+  for (const auto& e : kAllPresentModes) {
+    if (std::find(supported.begin(), supported.end(), e.mode) !=
+        supported.end())
+      _presentModeEntries.push_back(e);
+  }
 
   _swapchainImageFormat = VK_FORMAT_B8G8R8A8_UNORM;
 
@@ -2095,7 +2133,7 @@ void Engine::createSwapchain(
           .colorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR
         }
       )
-      .set_desired_present_mode(VK_PRESENT_MODE_FIFO_KHR)
+      .set_desired_present_mode(_presentMode)
       // FIFO = VSync
       // Mailbox = Unapped
       .set_desired_extent(width, height)
@@ -2104,6 +2142,7 @@ void Engine::createSwapchain(
       .value();
 
   _swapchainExtent = {vkbSwapchain.extent};
+  _presentMode = vkbSwapchain.present_mode; // Sync the present mode
   // Store swapchain and it's related images
   _swapchain = {vkbSwapchain.swapchain};
   _swapchainImages = {vkbSwapchain.get_images().value()};
@@ -2122,6 +2161,7 @@ void Engine::createSwapchain(
 
 // Ran once/frame, no logs because it will be noise
 void Engine::buildImgui() {
+  // ImGUI has the last defined panel as first focus
   // New frames
   ImGui_ImplVulkan_NewFrame();
   ImGui_ImplGlfw_NewFrame();
@@ -2155,19 +2195,44 @@ void Engine::buildImgui() {
   }
   ImGui::End();
 
-  // Depth image
-  // Todo
-  // But follows the same logic as viewport,
-  // but does not resize dynamicly
+    // Depth image
+    // Todo
+    // But follows the same logic as viewport,
+    // but does not resize dynamicly
+
+  #ifdef DEBUG
+  // Memory editor
+  if (ImGui::Begin("Memory")) {
+    _memEdit.DrawContents(this, sizeof(*this), (size_t)this);
+  }
+  ImGui::End();
+  #endif
 
   // Shader control
   if (ImGui::Begin("Background Shader control")) {
     ComputeEffect& selected = backgroundEffects[currentBackgroundEffect];
 
     ImGui::SliderFloat("Render scale", &renderScale, 0.3f, 1.0f);
-    ImGui::SliderInt("Mesh Index", &meshIndex, 0, (int)testMeshes.size() - 1);
 
     ImGui::SliderFloat("Camera speed", &_camera.moveSpeed, 0.3f, 10.0f);
+
+    const char* currentName = "?";
+    for (const auto& e : _presentModeEntries)
+      if (e.mode == _presentMode)
+        currentName = e.name;
+
+    if (ImGui::BeginCombo("Present mode", currentName)) {
+      for (const auto& e : _presentModeEntries) {
+        const bool selected = (e.mode == _presentMode);
+        if (ImGui::Selectable(e.name, selected) && !selected) {
+          _presentMode = e.mode;
+          _requestResize = true;
+        }
+        if (selected)
+          ImGui::SetItemDefaultFocus();
+      }
+      ImGui::EndCombo();
+    }
 
     ImGui::Text("Selected effect: %s", selected.name);
 
@@ -2210,14 +2275,6 @@ void Engine::buildImgui() {
     if (ImGui::Button("Crash (debug)")) {
       _logger.logFatal(ENGINE, "Crash ! (debug)");
     }
-  }
-  ImGui::End();
-  #endif
-
-  #ifdef DEBUG
-  // Memory editor
-  if (ImGui::Begin("Memory")) {
-    _memEdit.DrawContents(this, sizeof(*this), (size_t)this);
   }
   ImGui::End();
   #endif
@@ -2729,17 +2786,25 @@ void MeshNode::Draw(
 void Engine::updateScene() {
   mainDrawContext.OpaqueSurfaces.clear();
 
+  int y = 0;
+  int z = 0;
   loadedNodes["Suzanne"]->Draw(glm::mat4{1.f}, mainDrawContext);
   for (int x = 0; x < 20; x++) {
-    for (int z = 0; z < 20; z++) {
-      for (int y = 0; y < 20; y++) {
-
-        glm::mat4 scale = glm::scale(glm::vec3{0.2});
-        glm::mat4 translation = glm::translate(glm::vec3{x, y, z});
-
-        loadedNodes["Cube"]->Draw(translation * scale, mainDrawContext);
-      }
+    if (x >= 10) {
+      x = 0;
+      y++;
     }
+    if (y >= 10) {
+      y = 0;
+      z++;
+    }
+    if (z >= 10)
+      break;
+
+    glm::mat4 scale = glm::scale(glm::vec3{0.2});
+    glm::mat4 translation = glm::translate(glm::vec3{x, y, z});
+
+    loadedNodes["Cube"]->Draw(translation * scale, mainDrawContext);
   }
 
   sceneData.view = sceneData.view = _camera.getViewMatrix();

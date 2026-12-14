@@ -371,7 +371,11 @@ std::string Logger::formatTimestamp(
 ) {
   std::time_t t = std::chrono::system_clock::to_time_t(tp);
   std::tm tm{};
+  #ifdef WIN32
+  localtime_s(&tm, &t);
+  #else
   localtime_r(&t, &tm);
+  #endif
   return fmt::format("{:%Y-%m-%d %H:%M}", tm);
 }
 
