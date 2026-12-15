@@ -20,6 +20,7 @@ Don't forget to grab the imgui.ini for layout, as the log tab seems to be bugged
 All runtime documentation is included in the program, just launch it witout any arguments, or with the `-h` flag to see how to use it.  
 
 ## Known bugs
+In Windows, minimizing and reopening crashes, need further investigation  
 Currently, when opening a new build, the imgui layout is not done, you need to dock everything yourself, only at the first launch (after that, the layout is saved in `imgui.ini`)  
 You also need to launch the executable in the same folder as the assets (shaders, models, textures).
 
