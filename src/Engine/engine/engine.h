@@ -18,6 +18,7 @@
 #include "input.h"
 #include "loader.h" // For MeshAsset
 #include <GLFW/glfw3.h>
+#include <chrono>
 #include <cstdint>
 #include <fmt/base.h>
 #include <functional>
@@ -168,11 +169,20 @@ struct PresentModeEntry {
     const char* name;
 }; // Todo: à déplacer vers un renderer.h ou similiaire
 
+struct EngineStats {
+    float frametime;
+    int triangleCount;
+    int drawcallCount;
+    float sceneUpdateTime;
+    float meshDrawTime;
+};
+
 class Engine {
   public:
     //========== Class Members ==========
     // Config
     EngineConfig _conf{};
+    EngineStats stats{};
     bool _isInitialized{false};
     int _frameNumber{0};
     VkExtent2D _viewportPanelSize{1, 1};
@@ -748,6 +758,8 @@ void Engine::run() {
   bool stopRendering = false;
 
   while (!glfwWindowShouldClose(window)) {
+    // Frametime clock
+    auto start = std::chrono::system_clock::now();
     glfwPollEvents();
     double now = glfwGetTime(); // Maybe use the timer
     float dt = (float)(now - _lastFrameTime);
@@ -798,6 +810,12 @@ void Engine::run() {
     // Merge glfw logger with main logger
     _logger.merge(logger.logBuffer);
     logger.clear();
+    // End frametime clock
+    auto end = std::chrono::system_clock::now();
+    // Convert to microseconds (integer), and then come back to miliseconds
+    auto elapsed =
+      std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+    stats.frametime = elapsed.count() / 1000.f;
   }
   #ifdef DEBUG
   _logger.logImportant(
@@ -2258,13 +2276,16 @@ void Engine::buildImgui() {
   }
   ImGui::End();
 
-  #ifdef DEBUG
   // Stats
   if (ImGui::Begin("Stats")) {
-    // Todo:
-    // Frametime
-    // Triangle count
-    // Etc...
+    ImGui::TextWrapped(
+      "Framerate %.2f FPS", std::floor(1000 / stats.frametime)
+    );
+    ImGui::TextWrapped("Frametime %.2f ms", stats.frametime);
+    ImGui::TextWrapped("Draw time %.2f ms", stats.meshDrawTime);
+    ImGui::TextWrapped("Update time %.2f ms", stats.sceneUpdateTime);
+    ImGui::TextWrapped("Triangles %i", stats.triangleCount);
+    ImGui::TextWrapped("Draws %i", stats.drawcallCount);
     ImGui::TextWrapped("GPU memory usage : %.2f KiB", _gpuMemusage / 1024.0f);
     ImGui::TextWrapped(
       "Swapchain dimensions : %ix%i",
@@ -2277,7 +2298,6 @@ void Engine::buildImgui() {
     }
   }
   ImGui::End();
-  #endif
 
   // Finish everything
   ImGui::Render();
@@ -2348,6 +2368,12 @@ void Engine::drawBackground(
 void Engine::drawGeometry(
   VkCommandBuffer cmd
 ) {
+  // Reset counters
+  stats.drawcallCount = 0;
+  stats.triangleCount = 0;
+  // Start mesh draw time timer
+  auto start = std::chrono::system_clock::now();
+
   // begin a render pass  connected to our draw image
   VkRenderingAttachmentInfo colorAttachment = vkinit::attachmentInfo(
     _drawImage.imageView, nullptr, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
@@ -2457,9 +2483,18 @@ void Engine::drawGeometry(
     );
 
     vkCmdDrawIndexed(cmd, draw.indexCount, 1, draw.firstIndex, 0, 0);
+    // Add counters for triangles and draws
+    stats.drawcallCount++;
+    stats.triangleCount += draw.indexCount / 3;
   }
 
   vkCmdEndRendering(cmd);
+
+  auto end = std::chrono::system_clock::now();
+  // Convert to microseconds (integer), and then come back to miliseconds
+  auto elapsed =
+    std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+  stats.meshDrawTime = elapsed.count() / 1000.f;
 }
 
 void Engine::drawImgui(
@@ -2784,6 +2819,8 @@ void MeshNode::Draw(
 //====================================
 
 void Engine::updateScene() {
+  // Scene update timer
+  auto start = std::chrono::system_clock::now();
   mainDrawContext.OpaqueSurfaces.clear();
 
   int y = 0;
@@ -2825,6 +2862,12 @@ void Engine::updateScene() {
   sceneData.ambientColor = glm::vec4(.1f);
   sceneData.sunlightColor = glm::vec4(1.f);
   sceneData.sunlightDirection = glm::vec4(0, 1, 0.5, 1.f);
+
+  auto end = std::chrono::system_clock::now();
+  // Convert to microseconds (integer), and then come back to miliseconds
+  auto elapsed =
+    std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+  stats.sceneUpdateTime = elapsed.count() / 1000.f;
 }
 
 #endif
