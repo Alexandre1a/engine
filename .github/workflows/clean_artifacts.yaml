@@ -1,0 +1,15 @@
+name: 'Nightly artifacts cleanup'
+permissions:
+  actions: write      # required to delete artifacts
+on:
+  schedule:
+    - cron: '0 1 * * *' # every night at 1 am UTC
+  workflow_dispatch :
+jobs:
+  delete-artifacts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: kolpav/purge-artifacts-action@v1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          expire-in: 2days # Set this to 0 to delete all artifacts
