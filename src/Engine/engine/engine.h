@@ -778,15 +778,14 @@ void Engine::run() {
     int w, h;
     glfwGetFramebufferSize(window, &w, &h);
 
+    if ((w == 0) || (h == 0) || glfwGetWindowAttrib(window, GLFW_ICONIFIED)) {
+      glfwWaitEvents();
+      continue;
+    }
+
     if (w != _windowExtent.width || h != _windowExtent.height) {
       _requestResize = true;
     };
-
-    if (glfwGetWindowAttrib(window, GLFW_ICONIFIED)) {
-      stopRendering = true;
-    } else {
-      stopRendering = false;
-    }
 
     if (_requestResize) {
       resizeSwapchain();
@@ -2553,14 +2552,14 @@ void Engine::resizeSwapchain() {
   #endif
   vkDeviceWaitIdle(_device);
 
-  destroySwapchain();
-
   int w, h;
   glfwGetFramebufferSize(window, &w, &h);
 
   if (h == 0 || w == 0) {
     return; // Invalid dimentions, did the icon check failed ?
   }
+
+  destroySwapchain();
 
   _windowExtent.width = w;
   _windowExtent.height = h;
