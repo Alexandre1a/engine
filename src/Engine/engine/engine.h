@@ -170,11 +170,13 @@ struct PresentModeEntry {
 }; // Todo: à déplacer vers un renderer.h ou similiaire
 
 struct EngineStats {
-    float frametime;
-    int triangleCount;
-    int drawcallCount;
-    float sceneUpdateTime;
-    float meshDrawTime;
+    float frametime{0};
+    int triangleCount{0};
+    int drawcallCount{0};
+    float sceneUpdateTime{0};
+    float meshDrawTime{0};
+    std::string runtime{0};
+    uint64_t memUsage{0};
 };
 
 class Engine {
@@ -191,8 +193,6 @@ class Engine {
     }; // Sensible defaults, for 1080p in 16:9
 
     GLFWwindow* window{nullptr};
-
-    uint64_t _gpuMemusage{0};
 
     //  Vulkan specific class members
     VkInstance _instance;
@@ -267,7 +267,7 @@ class Engine {
     // Sum things
     int prevID = 0;
     int meshIndex = 0;
-    RunTimer timer;
+    RunTimer timer{};
 
     // Mesh
     VkPipelineLayout _meshPipelineLayout;
@@ -525,7 +525,9 @@ void Engine::init() {
 void Engine::cleanup() {
   #ifdef DEBUG
   _logger.logConsole(CLEANUP, EINFO, "Cleaning up...");
-  _logger.logConsole(CLEANUP, EINFO, "Total mem usage {} Bytes", _gpuMemusage);
+  _logger.logConsole(
+    CLEANUP, EINFO, "Total mem usage {} Bytes", stats.memUsage
+  );
   #endif
   if (_isInitialized) {
     // Wait for the GPU to stop working
@@ -753,8 +755,8 @@ void Engine::run() {
   // It should display at the end, alongside engine runtime
   #ifdef DEBUG
   _logger.logAll(ENGINE, EINFO, "Running...");
-  timer.startTimer();
   #endif
+  timer.startTimer();
   bool stopRendering = false;
 
   while (!glfwWindowShouldClose(window)) {
@@ -815,6 +817,8 @@ void Engine::run() {
     auto elapsed =
       std::chrono::duration_cast<std::chrono::microseconds>(end - start);
     stats.frametime = elapsed.count() / 1000.f;
+    // Update runtime counter
+    stats.runtime = timer.endTimerFormatted();
   }
   #ifdef DEBUG
   _logger.logImportant(
@@ -1690,8 +1694,8 @@ AllocatedBuffer Engine::createBuffer(
     string_VkBufferUsageFlags(usage)
   );
   */
-  _gpuMemusage += allocSize;
   #endif
+  stats.memUsage += allocSize;
   // Allocate the buffer
   VkBufferCreateInfo bufferInfo{
     .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
@@ -1724,7 +1728,7 @@ void Engine::destroyBuffer(
   const AllocatedBuffer& buffer
 ) {
   #ifdef DEBUG
-  _gpuMemusage -= buffer.size;
+  stats.memUsage -= buffer.size;
   #endif
   vmaDestroyBuffer(_allocator, buffer.buffer, buffer.allocation);
 }
@@ -2285,13 +2289,13 @@ void Engine::buildImgui() {
     ImGui::TextWrapped("Update time %.2f ms", stats.sceneUpdateTime);
     ImGui::TextWrapped("Triangles %i", stats.triangleCount);
     ImGui::TextWrapped("Draws %i", stats.drawcallCount);
-    ImGui::TextWrapped("GPU memory usage : %.2f KiB", _gpuMemusage / 1024.0f);
+    ImGui::TextWrapped("GPU memory usage : %.2f KiB", stats.memUsage / 1024.0f);
     ImGui::TextWrapped(
       "Swapchain dimensions : %ix%i",
       _swapchainExtent.width,
       _swapchainExtent.height
     );
-    ImGui::TextWrapped("Runtime: %s", timer.endTimerFormatted().c_str());
+    ImGui::TextWrapped("Runtime: %s", stats.runtime.c_str());
     if (ImGui::Button("Crash (debug)")) {
       _logger.logFatal(ENGINE, "Crash ! (debug)");
     }
