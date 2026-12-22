@@ -4,6 +4,8 @@ Based on vkguide.dev
 See engine.h for extensive documentation
 Also, checkout the roadmap
 */
+#include <fmt/base.h>
+#include <optional>
 #define ENGINE_IMPL
 #include "engine/engine.h"
 
@@ -11,16 +13,12 @@ Also, checkout the roadmap
 
 class ArgHandler {
   public:
-    CLI::App* _run;
+    CLI::App _app{};
     // All options
     bool _listGPU{false};
-    EngineConfig config;
+    EngineConfig config{};
 
     void buildArgs() {
-      // Setup
-      // Subcommands
-      _run = _app.add_subcommand("run");
-
       // Main options/flags
       _app.add_flag(
         "--list-gpu, -l",
@@ -30,33 +28,31 @@ class ArgHandler {
       _app.set_version_flag("--version, -v", BUILD_ID);
 
       // Help
-      //_app.set_help_all_flag("--help-all", "Expand all help");
-      _app.set_help_flag();
-      _app.set_help_all_flag("--help, -h", "Print help for all subcommands");
+      _app.set_help_flag("--help, -h", "Print help");
 
-      // Subcommand options/flags
       // Run
-      _run->add_option("--gpu, -g", config.gpuIndex, "Manually select a GPU");
-      _run->add_option(
+      _app.add_option("--gpu, -g", config.gpuIndex, "Manually select a GPU");
+      _app.add_option(
         "--model, -m", config.modelPath, "Overwrites the default model"
       );
     }
 
-    int dispatch(
+    // Returns an exit code if the program must stop, nullopt otherwise
+    std::optional<int> dispatch(
       int argc,
       char* argv[]
     ) {
-      CLI11_PARSE(_app, argc, argv);
-
-      return 0;
+      try {
+        _app.parse(argc, argv);
+      } catch (const CLI::ParseError& e) {
+        return _app.exit(e); // help, version or error
+      }
+      return std::nullopt;
     }
 
     void printHelp() {
       fmt::println("{}", _app.help());
     }
-
-  private:
-    CLI::App _app;
 };
 
 int main(
@@ -72,35 +68,20 @@ int main(
 
   handler.buildArgs();
 
-  if (argc == 1) {
-    handler.printHelp();
-    fmt::println("Please use -h or --help to see all available options.");
-    return 0;
-  }
-
-  // Checks for -h flag
-  int result = handler.dispatch(argc, argv);
-  if (result != 0)
-    return result;
-
-  if (handler._run->parsed() && handler._run->get_help_ptr()->as<bool>()) {
-    return 0;
-  }
+  // Handles -h, -v and parsing errors
+  if (auto exitCode = handler.dispatch(argc, argv))
+    return *exitCode;
 
   if (handler._listGPU) {
     engine.getAvailableGPU();
     return 0;
   }
 
-  if (handler._run->parsed()) {
-    engine.parseConfig(handler.config);
-
-    engine.init();
-
-    engine.run();
-
-    engine.cleanup();
-  }
+  fmt::println("Ran the app");
+  engine.parseConfig(handler.config);
+  engine.init();
+  engine.run();
+  engine.cleanup();
 
   return 0;
 }
