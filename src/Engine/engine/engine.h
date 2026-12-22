@@ -1728,8 +1728,8 @@ void Engine::destroyBuffer(
   const AllocatedBuffer& buffer
 ) {
   #ifdef DEBUG
-  stats.memUsage -= buffer.size;
   #endif
+  stats.memUsage -= buffer.size;
   vmaDestroyBuffer(_allocator, buffer.buffer, buffer.allocation);
 }
 
