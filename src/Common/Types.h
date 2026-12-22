@@ -121,6 +121,7 @@ struct MaterialInstance {
 // Engine config
 struct EngineConfig {
     int gpuIndex{-1};
+    int32_t cubes{50};
     std::string modelPath;
 };
 

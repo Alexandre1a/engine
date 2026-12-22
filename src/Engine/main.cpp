@@ -35,6 +35,9 @@ class ArgHandler {
       _app.add_option(
         "--model, -m", config.modelPath, "Overwrites the default model"
       );
+      _app.add_option(
+        "--cubes", config.cubes, "The ammount of cubes displayed"
+      );
     }
 
     // Returns an exit code if the program must stop, nullopt otherwise

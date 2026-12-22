@@ -2829,7 +2829,7 @@ void Engine::updateScene() {
   int y = 0;
   int z = 0;
   loadedNodes["Suzanne"]->Draw(glm::mat4{1.f}, mainDrawContext);
-  for (int x = 0; x < 20; x++) {
+  for (int x = 0; x < _conf.cubes * 10; x++) {
     if (x >= 10) {
       x = 0;
       y++;
@@ -2838,7 +2838,7 @@ void Engine::updateScene() {
       y = 0;
       z++;
     }
-    if (z >= 10)
+    if (z >= _conf.cubes)
       break;
 
     glm::mat4 scale = glm::scale(glm::vec3{0.2});
