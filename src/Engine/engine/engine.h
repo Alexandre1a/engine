@@ -2844,7 +2844,7 @@ void Engine::updateScene() {
     glm::mat4 scale = glm::scale(glm::vec3{0.2});
     glm::mat4 translation = glm::translate(glm::vec3{x, y, z});
 
-    loadedNodes["Cube"]->Draw(translation * scale, mainDrawContext);
+    loadedNodes["Sphere"]->Draw(translation * scale, mainDrawContext);
   }
 
   sceneData.view = sceneData.view = _camera.getViewMatrix();
