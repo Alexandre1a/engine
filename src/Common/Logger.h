@@ -5,6 +5,7 @@
 
 // Enums
 #include "Common/Types.h"
+#include <filesystem>
 enum class LogModule {
   ENGINE,
   RENDERER,
@@ -204,8 +205,11 @@ void Logger::logDisk(
   std::string_view message,
   Args&&... args
 ) {
+  // Patch the logfile path
+  std::filesystem::path file = "log.txt";
+  vkutil::patchFSPath(&file);
   // Open the logfile
-  std::ofstream logFile("log.txt", std::ios::out | std::ios::app);
+  std::ofstream logFile(file, std::ios::out | std::ios::app);
 
   if (!logFile.good()) {
     // Todo, make it not stop, and handle XDG spec

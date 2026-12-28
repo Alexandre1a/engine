@@ -65,105 +65,6 @@ struct ComputeEffect {
     ComputePushConstants data;
 };
 
-struct RenderObject {
-    uint32_t indexCount;
-    uint32_t firstIndex;
-    VkBuffer indexBuffer;
-
-    MaterialInstance* material;
-
-    glm::mat4 transform;
-    VkDeviceAddress vertexBufferAddress;
-};
-
-struct GLTFMetallic_Roughness {
-    MaterialPipeline opaquePipeline;
-    MaterialPipeline transparentPipeline;
-
-    VkDescriptorSetLayout materialLayout;
-
-    struct MaterialConstants {
-        glm::vec4 colorFactors;
-        glm::vec4 metalRoughFactors;
-        // Padding, for uniform buffers
-        glm::vec4 extra[14];
-    };
-
-    struct MaterialResources {
-        AllocatedImage colorImage;
-        VkSampler colorSampler;
-        AllocatedImage metalRoughImage;
-        VkSampler metalRoughSampler;
-        VkBuffer dataBuffer;
-        uint32_t dataBufferOffset;
-    };
-
-    DescriptorWriter writer;
-
-    void buildPipelines(Engine* engine);
-
-    void clearResources(VkDevice device);
-
-    MaterialInstance writeMaterial(
-      VkDevice device,
-      MaterialPass pass,
-      const MaterialResources& resources,
-      DescriptorAllocatorGrowable& descriptorAllocator
-    );
-};
-
-struct DrawContext {
-    std::vector<RenderObject> OpaqueSurfaces;
-};
-// Base class for a renderable dynamic object
-class IRenderable {
-    // Df is a virtual thing
-    virtual void Draw(
-      const glm::mat4& topMatrix,
-      DrawContext& ctx
-    ) = 0;
-};
-
-// Implementation of a drawable scene node.
-// the scene node can hold children and will also keep a transform to propagate
-// to them
-struct Node : public IRenderable {
-    // parent pointer must be a weak pointer to avoid circular dependencies
-    std::weak_ptr<Node> parent;
-    std::vector<std::shared_ptr<Node>> children;
-
-    glm::mat4 localTransform;
-    glm::mat4 worldTransform;
-
-    void refreshTransform(
-      const glm::mat4& parentMatrix
-    ) {
-      worldTransform = parentMatrix * localTransform;
-      for (auto c : children) {
-        c->refreshTransform(worldTransform);
-      }
-    }
-
-    virtual void Draw(
-      const glm::mat4& topMatrix,
-      DrawContext& ctx
-    ) {
-      // draw children
-      for (auto& c : children) {
-        c->Draw(topMatrix, ctx);
-      }
-    }
-};
-
-struct MeshNode : public Node {
-    std::shared_ptr<MeshAsset> mesh;
-
-    virtual void Draw(
-      const glm::mat4& topMatrix,
-      DrawContext& ctx
-    ) override;
-};
-
 struct PresentModeEntry {
     VkPresentModeKHR mode;
     const char* name;
@@ -276,6 +177,7 @@ class Engine {
 
     // Model
     std::string _modelPath{"models/basicmesh.glb"};
+    std::string _structurePath{"models/structure.glb"};
     std::vector<std::shared_ptr<MeshAsset>> testMeshes;
 
     // Scene data
@@ -297,6 +199,7 @@ class Engine {
 
     DrawContext mainDrawContext;
     std::unordered_map<std::string, std::shared_ptr<Node>> loadedNodes;
+    std::unordered_map<std::string, std::shared_ptr<LoadedGLTF>> loadedScenes;
 
     // Camera
     Camera _camera;
@@ -329,6 +232,25 @@ class Engine {
       std::span<Vertex> vertices
     );
 
+    // Allocations
+    AllocatedBuffer createBuffer(
+      size_t allocSize,
+      VkBufferUsageFlags usage,
+      VmaMemoryUsage memoryUsage
+    );
+
+    void destroyBuffer(const AllocatedBuffer& buffer);
+
+    AllocatedImage createImage(
+      void* data,
+      VkExtent3D size,
+      VkFormat format,
+      VkImageUsageFlags usage,
+      bool mipmapped = false
+    );
+
+    void destroyImage(const AllocatedImage& img);
+
   private:
     using enum LogModule;
     using enum LogLevel;
@@ -346,15 +268,6 @@ class Engine {
 
     // Default data
     void initDefaultData();
-
-    // Allocations
-    AllocatedBuffer createBuffer(
-      size_t allocSize,
-      VkBufferUsageFlags usage,
-      VmaMemoryUsage memoryUsage
-    );
-
-    void destroyBuffer(const AllocatedBuffer& buffer);
 
     // Random functions
     void createSwapchain(
@@ -378,16 +291,6 @@ class Engine {
       VkImageUsageFlags usage,
       bool mipmapped = false
     );
-
-    AllocatedImage createImage(
-      void* data,
-      VkExtent3D size,
-      VkFormat format,
-      VkImageUsageFlags usage,
-      bool mipmapped = false
-    );
-
-    void destroyImage(const AllocatedImage& img);
 };
 
 #endif
@@ -509,11 +412,21 @@ void Engine::init() {
     nullptr
   );
 
-  glfwSetKeyCallback(window, Callback::keyboardCallback);
+  // glfwSetKeyCallback(window, Callback::keyboardCallback);
 
   initRender();
 
   initDefaultData();
+
+  if (auto scene = loadGltf(this, _structurePath)) {
+    loadedScenes["strucutre"] = *scene;
+  }
+
+  _camera.velocity = glm::vec3(0.f);
+  _camera.position = glm::vec3(30.f, -00.f, -085.f);
+
+  _camera.pitch = 0;
+  _camera.yaw = 0;
 
   _isInitialized = true;
 
@@ -532,6 +445,8 @@ void Engine::cleanup() {
   if (_isInitialized) {
     // Wait for the GPU to stop working
     vkDeviceWaitIdle(_device);
+
+    loadedScenes.clear();
 
     _syncDeletionQueue.flush();
 
@@ -849,6 +764,11 @@ void Engine::initVulkan() {
   _logger.logRAM(ENGINE, EINIT, "Initializing Vulkan...");
   #endif
   volkInitialize();
+  if (volkInitialize() != VK_SUCCESS) {
+    _logger.logFatal(
+      ENGINE, "Failed to initialize volk (no vulkan loader found !)"
+    );
+  }
   vkb::InstanceBuilder builder;
 
   // Create a basic VK instance, with debuging features if compiled in debug
@@ -859,6 +779,11 @@ void Engine::initVulkan() {
                    .require_api_version(1, 3, 0)
                    .build();
 
+  if (!instRet) {
+    _logger.logFatal(
+      ENGINE, "Instance creation failed: {}", instRet.error().message()
+    );
+  }
   vkb::Instance vkbInst = instRet.value();
 
   // Grab the instance
@@ -1378,6 +1303,10 @@ void Engine::initImgui() {
   io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
   // Viewports
   io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
+  // Ini location
+  static std::filesystem::path iniPath = "imgui.ini";
+  vkutil::patchFSPath(&iniPath);
+  io.IniFilename = iniPath.c_str();
 
   // Init backends
   ImGui_ImplGlfw_InitForVulkan(window, true);
@@ -1972,7 +1901,7 @@ void Engine::initDefaultData() {
   rectangle = uploadMesh(rectIndices, rectVertices);
 
   // Load the mesh
-  testMeshes = loadGltfMeshes(this, _modelPath).value();
+  // testMeshes = loadGltfMeshes(this, _modelPath).value();
 
   // Create textures
   // 3 default textures, white, grey, black. 1 pixel each
@@ -2065,20 +1994,6 @@ void Engine::initDefaultData() {
     materialResources,
     globalDescriptorAllocator
   );
-
-  for (auto& m : testMeshes) {
-    std::shared_ptr<MeshNode> newNode = std::make_shared<MeshNode>();
-    newNode->mesh = m;
-
-    newNode->localTransform = glm::mat4{1.f};
-    newNode->worldTransform = glm::mat4{1.f};
-
-    for (auto& s : newNode->mesh->surfaces) {
-      s.material = std::make_shared<GLTFMaterial>(defaultData);
-    }
-
-    loadedNodes[m->name] = std::move(newNode);
-  }
 
   // Delete the default data on engine shutdown
   _mainDeletionQueue.pushFunction([this]() {
@@ -2192,7 +2107,7 @@ void Engine::buildImgui() {
   //_logger.logRAM(ENGINE, EINFO, "Framecount {}", ImGui::GetFrameCount());
 
   // Main ImGui things
-  ImGui::ShowDemoWindow();
+  // ImGui::ShowDemoWindow();
 
   // Viewport
   if (ImGui::Begin(
@@ -2825,7 +2740,7 @@ void Engine::updateScene() {
   // Scene update timer
   auto start = std::chrono::system_clock::now();
   mainDrawContext.OpaqueSurfaces.clear();
-
+  /*
   int y = 0;
   int z = 0;
   loadedNodes["Suzanne"]->Draw(glm::mat4{1.f}, mainDrawContext);
@@ -2845,6 +2760,11 @@ void Engine::updateScene() {
     glm::mat4 translation = glm::translate(glm::vec3{x, y, z});
 
     loadedNodes["Sphere"]->Draw(translation * scale, mainDrawContext);
+  }
+  */
+
+  for (auto& [name, scene] : loadedScenes) {
+    scene->Draw(glm::mat4{1.f}, mainDrawContext);
   }
 
   sceneData.view = sceneData.view = _camera.getViewMatrix();

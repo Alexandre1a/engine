@@ -20,4 +20,6 @@ It could be used to diagnose crashes and have some usefull info (like when a sha
 Or, when quitting or crashing (see up for destructors), write to a logfile like `logs_ram.txt`.  
 Add more specific log modules, for rendering, descriptor allocation, or core engine functions.  
 Use relative form exe paths for assets and shaders  
-Switch to the correct logger for things outside of `engine.h` (like descriptors, pipelines, etc...)
+Switch to the correct logger for things outside of `engine.h` (like descriptors, pipelines, etc...)  
+[X] Configure imgui.ini to follow the same logic as logfiles and assets (patch it)  
+[X] Fix the crash outside the dev flake (added an error message for missing loader)

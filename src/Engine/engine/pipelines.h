@@ -11,17 +11,19 @@
 #include "Common/Types.h"
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <fmt/base.h>
 #include <vector>
-#include <vulkan/vulkan_core.h>
 
 namespace vkutil {
 bool loadShaderModule(
-  const char* filePath,
+  std::filesystem::path filePath,
   VkDevice device,
   VkShaderModule* outShaderModule
 );
-};
+
+void patchFSPath(std::filesystem::path* path);
+}; // namespace vkutil
 
 class PipelineBuilder {
   public:
@@ -88,7 +90,7 @@ class PipelineBuilder {
   #include "initializers.h"
 
 bool vkutil::loadShaderModule(
-  const char* filePath,
+  std::filesystem::path filePath,
   VkDevice device,
   VkShaderModule* outShaderModule
 ) {
@@ -97,9 +99,13 @@ bool vkutil::loadShaderModule(
     LogModule::ENGINE,
     LogLevel::EINFO,
     "Loading shader located at {}...",
-    filePath
+    filePath.string()
   );
   #endif
+  // Backup the path
+  std::filesystem::path backupPath = filePath;
+  // Patch the path
+  vkutil::patchFSPath(&filePath);
   // Open the file, with the cursor at the end
   std::ifstream file(filePath, std::ios::ate | std::ios::binary);
 
@@ -132,10 +138,8 @@ bool vkutil::loadShaderModule(
   // Check that everything went well
   VkShaderModule shaderModule;
 
-  if (
-    vkCreateShaderModule(device, &createInfo, nullptr, &shaderModule) !=
-    VK_SUCCESS
-  ) {
+  if (vkCreateShaderModule(device, &createInfo, nullptr, &shaderModule) !=
+      VK_SUCCESS) {
     return false;
   }
   *outShaderModule = shaderModule;
@@ -145,12 +149,20 @@ bool vkutil::loadShaderModule(
     LogModule::ENGINE,
     LogLevel::EINFO,
     "Shader loaded from {} and size {} KiB",
-    filePath,
+    backupPath.string(),
     (float)fileSize / 1000
   );
   #endif
 
   return true;
+}
+
+void vkutil::patchFSPath(
+  std::filesystem::path* path
+) {
+  std::filesystem::path root =
+    std::filesystem::read_symlink("/proc/self/exe").parent_path();
+  *path = root / *path;
 }
 
 void PipelineBuilder::clear() {
@@ -257,11 +269,9 @@ VkPipeline PipelineBuilder::buildPipeline(
   // 'cause there might be pipeline-specific options
   VkPipeline newPipeline;
 
-  if (
-    vkCreateGraphicsPipelines(
-      device, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &newPipeline
-    ) != VK_SUCCESS
-  ) {
+  if (vkCreateGraphicsPipelines(
+        device, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &newPipeline
+      ) != VK_SUCCESS) {
     fmt::println("[PipelineBuilder] Failed to create pipeline !");
     return VK_NULL_HANDLE; // Graphics pipeline failed to be created
   } else {
